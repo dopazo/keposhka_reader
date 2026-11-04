@@ -8,7 +8,10 @@ export type ImageHandler = (file: File, source: ImageSource) => void;
 /** Picks one image from a `FileList`/`File[]`, or reports that there is none. */
 function handleFiles(files: Iterable<File>, source: ImageSource, onImage: ImageHandler): void {
   const image = firstImage(files);
-  if (!image) return showToast('Images only: JPG, PNG, WEBP, BMP, GIF or AVIF');
+  if (!image) {
+    showToast('Images only: JPG, PNG, WEBP, BMP, GIF or AVIF');
+    return;
+  }
   onImage(image, source);
 }
 

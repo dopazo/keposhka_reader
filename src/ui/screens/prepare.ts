@@ -89,7 +89,7 @@ export const prepareScreen: Screen = (root) => {
       showBusy('Reading', 'The first run compiles the GPU shaders and can take a few seconds');
       const r = await runDetection(image!.blob, run);
       if (!alive) return;
-      setResult({ detections: r.detections, image: r.image, ms: r.ms, accelerator: r.accelerator, angleDegrees: run });
+      setResult({ detections: r.detections, image: await createImageBitmap(r.image), ms: r.ms, accelerator: r.accelerator, angleDegrees: run });
       navigate('translation');
     } catch (e) {
       if (alive) showError(describeError(e));

@@ -23,7 +23,8 @@ import type { Accelerator } from '../inference/protocol';
 /** Output of a detection run: the editable list and the working image it refers to. */
 export interface TranslationResult {
   detections: Detection[];
-  image: ImageData;
+  /** Working image (EXIF applied, downscaled, rotated) the detections refer to. */
+  image: ImageBitmap;
   ms: number;
   accelerator: Accelerator;
   angleDegrees: number;

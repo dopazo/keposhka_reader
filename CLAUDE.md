@@ -8,7 +8,7 @@ Keposhka Reader is a static web app (TypeScript + Vite, no backend) that reads t
 
 Sibling repos (all under `../`): `keposhka_reader_flutter` (native Android/Windows version, currently still in the folder `keposhka_translator`; the source of the logic and goldens ported here), `keposhka-detector-model` (training and export of the model; GitHub: https://github.com/dopazo/keposhka_detector_model), `keposhka_labeling` (dataset labeling). Whenever the grouping algorithm, constants or model contract change, they must change in the Flutter version and in `tool/calibrate_grouping.py` too, and the goldens must be regenerated there.
 
-Status: core, inference worker, app shell and Home exist (`src/ui/`: plain TS + DOM, no framework; `route.ts`/`imageFile.ts` are pure and tested). Prepare is done; translation is a stub (see the plan in `README.md`).
+Status: core, inference worker, app shell and Home exist (`src/ui/`: plain TS + DOM, no framework; `route.ts`/`imageFile.ts` are pure and tested). Prepare and the translation view are done; history/export/offline are not (see the plan in `README.md`).
 
 ## Commands
 
@@ -26,6 +26,7 @@ The Vitest tests cover only the pure core. Detector parity needs a real browser:
 
 - `src/core/`: pure TypeScript, no DOM, unit-testable. `yolo.ts` (letterbox, decode, NMS), `grouping.ts` (lines/words), `transcription.ts` (transcription + quality summary), `labels.ts` (70 classes, digraph font glyphs), `confidence.ts` (display cut-offs), `types.ts`.
 - `src/core/preparation.ts`: working image (downscale to 4096, manual rotation, gray 114 fill), port of Flutter's `image_preparation.dart`; it runs in the worker, in this order: EXIF decode, downscale so the rotated canvas fits, rotate.
+- `src/core/editState.ts` (immutable edit + undo/redo), `overlay.ts` (word panels, hit test, reading order), `zoom.ts` (pan/zoom clamping): pure and tested. `src/ui/render.ts` draws the overlay (`paintScene`, also meant for the PNG export) and computes the blur once at image resolution (sigma 12) with canvas `filter`; canvas text needs `document.fonts.load` first.
 - `src/inference/`: `Detector` (main-thread client, ids per request, fails with `DetectorError` if the worker dies or is disposed, never hangs), `worker.ts` (decode image, letterbox, run model, decode boxes), `protocol.ts` (messages).
 - `src/dev/parity.ts` + `parity.html`: development tool, not the app.
 - `test/golden/`: copied from the Flutter repo (`detections.json`, `grouping.json`, `images/`). Do not edit by hand.

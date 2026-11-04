@@ -2,7 +2,11 @@ import { brutalButton, header, referenceList } from '../components';
 import { el, icon, icons } from '../dom';
 import { bindGlobalImageInput, createFilePicker, pasteFromClipboardApi, type ImageHandler } from '../input';
 import { navigate, type Screen } from '../router';
-import { setCurrentImage } from '../state';
+import { shortDate } from '../../core/history';
+import { whenHistorySettled } from '../historySession';
+import { listHistory, loadHistory, type HistoryItem } from '../historyStore';
+import { setCurrentImage, setResult } from '../state';
+import { showToast } from '../toast';
 
 export const homeScreen: Screen = (root) => {
   const onImage: ImageHandler = (file, source) => {
@@ -42,6 +46,47 @@ export const homeScreen: Screen = (root) => {
     el('h2', { class: 'section-title', id: 'recents-title' }, 'Recent'),
     el('div', { class: 'recents-empty' }, 'No recent translations'),
   );
+  const urls: string[] = [];
+  let alive = true;
+  let opening = false;
+
+  /** Reopening skips detection: the saved working image and detections (with the corrections) are used as they are. */
+  async function openRecent(id: string): Promise<void> {
+    if (opening) return;
+    opening = true;
+    try {
+      const saved = await loadHistory(id);
+      if (!saved) throw new Error('missing or damaged');
+      const image = await createImageBitmap(saved.image);
+      setResult({ detections: saved.detections, image, timing: null, historyId: id });
+      navigate('translation');
+    } catch (e) {
+      console.warn('Could not open the saved translation:', e);
+      showToast('This saved translation is damaged or was deleted');
+    } finally {
+      opening = false;
+    }
+  }
+
+  function renderRecents(items: HistoryItem[]): void {
+    if (!alive || items.length === 0) return;
+    const grid = el('div', { class: 'recents-grid' });
+    for (const item of items) {
+      const url = URL.createObjectURL(item.thumb);
+      urls.push(url);
+      const date = shortDate(new Date(item.updatedAt));
+      const tile = el(
+        'button',
+        { type: 'button', class: 'recent-tile', 'aria-label': `Open translation from ${date}` },
+        el('img', { src: url, alt: '', width: '104', height: '104' }),
+        el('span', { 'aria-hidden': 'true' }, date),
+      );
+      tile.addEventListener('click', () => void openRecent(item.id));
+      grid.append(tile);
+    }
+    recents.querySelector('.recents-empty')?.replaceWith(grid);
+  }
+  whenHistorySettled().then(listHistory).then(renderRecents, (e) => console.warn('RECENT is unavailable:', e));
 
   // Narrow screens can fold the reference away; from 840px it is always visible (CSS hides the toggle).
   const reference = referenceList();
@@ -77,5 +122,10 @@ export const homeScreen: Screen = (root) => {
     overlay,
   );
 
-  return bindGlobalImageInput(onImage, overlay);
+  const unbind = bindGlobalImageInput(onImage, overlay);
+  return () => {
+    alive = false;
+    unbind();
+    urls.forEach(URL.revokeObjectURL);
+  };
 };

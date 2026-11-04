@@ -25,9 +25,10 @@ export interface TranslationResult {
   detections: Detection[];
   /** Working image (EXIF applied, downscaled, rotated) the detections refer to. */
   image: ImageBitmap;
-  ms: number;
-  accelerator: Accelerator;
-  angleDegrees: number;
+  /** Detection timing; null when reopened from RECENT (no detection ran). */
+  timing: { ms: number; accelerator: Accelerator; angleDegrees: number } | null;
+  /** History entry of this translation: set when reopened, or once the first save finishes. */
+  historyId: string | null;
 }
 
 let result: TranslationResult | null = null;

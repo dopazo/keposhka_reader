@@ -9,6 +9,7 @@ import {
   type EditState,
 } from '../../core/editState';
 import { groupDetections } from '../../core/grouping';
+import { fileStamp } from '../../core/history';
 import { classLabels } from '../../core/labels';
 import { absoluteBox, hitTestDetection } from '../../core/overlay';
 import { qualitySummary, transcribe } from '../../core/transcription';
@@ -16,6 +17,8 @@ import { labelOf } from '../../core/types';
 import { clampView, zoomAt, type Geometry, type View } from '../../core/zoom';
 import { brutalButton, header, iconButton, referenceList, updateReference } from '../components';
 import { el, icon, icons } from '../dom';
+import { downloadBlob, renderPng } from '../exportImage';
+import { HistorySession } from '../historySession';
 import { blurImage, buildScene, loadOverlayFonts, paintScene, type OverlayScene } from '../render';
 import { navigate, type Screen } from '../router';
 import { getCurrentImage, getResult } from '../state';
@@ -215,13 +218,64 @@ export const translationScreen: Screen = (root) => {
       { class: 'screen translation' },
       header({
         title: 'Translation',
-        subtitle: sourceCaption[getCurrentImage()?.source ?? 'file'],
-        onBack: () => navigate('prepare'),
+        subtitle: result.timing ? sourceCaption[getCurrentImage()?.source ?? 'file'] : 'Saved translation',
+        onBack: () => navigate(result.timing ? 'prepare' : 'home'),
         extra: refToggle,
       }),
       el('div', { class: 'tr-body' }, imageArea, side),
     ),
   );
+
+  // ---- History (RECENT) and export ----
+
+  /** The translation (image + overlay) at 256 px on its long side, drawn now while the canvases are alive. */
+  function renderThumb(): HTMLCanvasElement {
+    const k = Math.min(1, 256 / Math.max(imgW, imgH));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(imgW * k));
+    c.height = Math.max(1, Math.round(imgH * k));
+    const ctx = c.getContext('2d')!;
+    ctx.scale(c.width / imgW, c.height / imgH);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(base, 0, 0);
+    if (scene) paintScene(ctx, scene, blurred);
+    return c;
+  }
+  const history = new HistorySession(result, base, renderThumb);
+  const flushHistory = () => history.flush();
+  const onHidden = () => document.hidden && flushHistory(); // a phone may kill the tab in the background
+
+  const saveBtn = iconButton({ icon: icons.download, label: 'Save image', secondary: true, onClick: () => menu.hidden = !menu.hidden });
+  saveBtn.setAttribute('aria-haspopup', 'true');
+  const menu = el('div', { class: 'menu', role: 'menu', hidden: '' });
+  let saving = false;
+  async function save(translated: boolean): Promise<void> {
+    menu.hidden = true;
+    if (saving) return;
+    saving = true;
+    saveBtn.disabled = true;
+    try {
+      const png = await renderPng(bitmap, translated ? scene : null, blurred);
+      downloadBlob(png, `keposhka_${translated ? 'translation' : 'original'}_${fileStamp(new Date())}.png`);
+      showToast(translated ? 'Translation saved' : 'Original saved', { ms: 3000 });
+    } catch (e) {
+      console.warn('Save failed:', e);
+      showToast('Could not save the image');
+    } finally {
+      saving = false;
+      saveBtn.disabled = false;
+    }
+  }
+  for (const [text, translated] of [['Save translation', true], ['Save original', false]] as const) {
+    const item = el('button', { type: 'button', class: 'menu-item', role: 'menuitem' }, text);
+    item.addEventListener('click', () => void save(translated));
+    menu.append(item);
+  }
+  actions.insertBefore(el('div', { class: 'menu-anchor' }, saveBtn, menu), hint);
+  const onDocPointer = (e: PointerEvent) => {
+    if (!menu.hidden && !(e.target instanceof Node && menu.parentElement!.contains(e.target))) menu.hidden = true;
+  };
+  document.addEventListener('pointerdown', onDocPointer);
 
   // ---- Behaviour ----
 
@@ -280,8 +334,11 @@ export const translationScreen: Screen = (root) => {
     }
     lowBanner.hidden = !q.isLowQuality;
     transcriptionText.textContent = transcribe(edit.detections, lines);
-    const secs = (result!.ms / 1000).toFixed(1);
-    caption.textContent = `Detection ${secs} s · ${result!.accelerator} · rotation ${result!.angleDegrees}° · blur ${blurMs === null ? '…' : `${blurMs} ms`}`;
+    const t = result!.timing;
+    const blur = `blur ${blurMs === null ? '…' : `${blurMs} ms`}`;
+    caption.textContent = t
+      ? `Detection ${(t.ms / 1000).toFixed(1)} s · ${t.accelerator} · rotation ${t.angleDegrees}° · ${blur}`
+      : `Saved · ${blur}`;
     if (q.isApproved && !wasApproved) stamp();
     wasApproved = q.isApproved;
   }
@@ -301,7 +358,8 @@ export const translationScreen: Screen = (root) => {
     const changed = next.detections !== edit.detections;
     edit = next;
     if (changed) {
-      result!.detections = edit.detections.slice(); // keeps the result in sync (history in the next step)
+      result!.detections = edit.detections.slice(); // keeps the result in sync with the edits
+      history.scheduleEdit(edit.detections);
       rebuildScene();
       updateDerived();
     }
@@ -404,6 +462,8 @@ export const translationScreen: Screen = (root) => {
       // Only when nothing is selected, so copying part of the transcription still works normally.
       e.preventDefault();
       void copy();
+    } else if (e.key === 'Escape' && !menu.hidden) {
+      menu.hidden = true;
     } else if (e.key === 'Escape' && edit.selectedIndex !== null) {
       apply(select(edit, null));
     }
@@ -420,6 +480,8 @@ export const translationScreen: Screen = (root) => {
   window.addEventListener('blur', releaseHolds);
   const onVisibility = () => document.hidden && releaseHolds();
   document.addEventListener('visibilitychange', onVisibility);
+  document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('pagehide', flushHistory);
   window.addEventListener('resize', syncReference);
 
   // ---- First paint ----
@@ -438,6 +500,7 @@ export const translationScreen: Screen = (root) => {
     blurMs = Math.round(performance.now() - t0);
     repaintOverlay();
     updateDerived();
+    history.ensureCreated(edit.detections); // new translations enter RECENT with the blur ready (the thumbnail has it)
   })();
 
   return () => {
@@ -445,7 +508,13 @@ export const translationScreen: Screen = (root) => {
     resizeObserver.disconnect();
     document.removeEventListener('keydown', onKeyDown);
     document.removeEventListener('keyup', onKeyUp);
+    // Leaving: save what is pending (and a never-saved new translation) before the canvases are freed.
+    history.flush();
+    history.ensureCreated(edit.detections);
     document.removeEventListener('visibilitychange', onVisibility);
+    document.removeEventListener('visibilitychange', onHidden);
+    window.removeEventListener('pagehide', flushHistory);
+    document.removeEventListener('pointerdown', onDocPointer);
     window.removeEventListener('blur', releaseHolds);
     window.removeEventListener('resize', syncReference);
     clearTimeout(copiedTimer);

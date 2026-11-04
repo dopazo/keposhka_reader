@@ -1,10 +1,10 @@
 import type { Detection, TextLine, Word } from './types';
 
-/** Tolerancia vertical entre vecinas de una línea, en altos medios (calibrado con tool/calibrate_grouping.py). */
+/** Vertical tolerance between neighbours in a line, in mean heights (calibrated with tool/calibrate_grouping.py). */
 export const kLine = 0.6;
-/** Corte de palabra: gap horizontal / ancho medio de los dos caracteres. */
+/** Word break: horizontal gap / mean width of the two characters. */
 export const kWord = 0.1;
-/** Gap máximo para encadenar dos caracteres, en altos medios (más lejos son columnas distintas). */
+/** Maximum gap to chain two characters, in mean heights (farther apart means different columns). */
 export const maxLinkGap = 3.0;
 
 interface PxBox {
@@ -20,10 +20,10 @@ interface Pair {
 }
 
 /**
- * Agrupa detecciones en líneas y palabras. Trabaja en píxeles de la copia de trabajo, porque `box` está normalizado
- * por ancho y alto por separado. Cada caja se une a su mejor vecina a la derecha (|Δcy| < kLine · alto medio y
- * gap < maxLinkGap · alto medio); los pares se aceptan de menor a mayor puntaje (gap + 2·|Δcy|, en altos) si la
- * izquierda no tiene sucesora y la derecha no tiene predecesora. Mismo algoritmo que la versión Flutter y que
+ * Groups detections into lines and words. Works in pixels of the working image, because `box` is normalized by
+ * width and height separately. Each box is linked to its best neighbour on the right (|Δcy| < kLine · mean height and
+ * gap < maxLinkGap · mean height); pairs are accepted from lowest to highest score (gap + 2·|Δcy|, in heights) if the
+ * left box has no successor and the right one has no predecessor. Same algorithm as the Flutter version and
  * `tool/calibrate_grouping.py`.
  */
 export function groupDetections(detections: readonly Detection[], width: number, height: number): TextLine[] {
@@ -70,7 +70,7 @@ export function groupDetections(detections: readonly Detection[], width: number,
   }
   const meanCy = (c: number[]) => c.reduce((s, k) => s + boxes[k]!.cy, 0) / c.length;
   const keyed = chains.map((chain, idx) => ({ cy: meanCy(chain), chain, idx }));
-  // Orden estable: empate por la cadena que empezó antes.
+  // Stable order: ties go to the chain that started first.
   keyed.sort((x, y) => (x.cy !== y.cy ? x.cy - y.cy : x.idx - y.idx));
   return keyed.map((k) => splitWords(k.chain, boxes));
 }

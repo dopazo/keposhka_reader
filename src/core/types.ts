@@ -1,23 +1,23 @@
 import { classLabels } from './labels';
 
-/** Recuadro [izquierda, arriba, derecha, abajo]. */
+/** Box [left, top, right, bottom]. */
 export type Box = readonly [number, number, number, number];
 
-/** Un carácter detectado. La lista de detecciones es la fuente de verdad de la traducción. */
+/** A detected character. The list of detections is the source of truth of the translation. */
 export interface Detection {
-  /** Recuadro normalizado [0, 1] sobre la copia de trabajo. */
+  /** Box normalized to [0, 1] over the working image. */
   box: Box;
-  /** Índice de clase (0-69), en el orden de `classLabels`. */
+  /** Class index (0-69), in the order of `classLabels`. */
   cls: number;
-  /** Confianza 0-1 (1.0 si `edited`). */
+  /** Confidence 0-1 (1.0 if `edited`). */
   conf: number;
-  /** true si el usuario cambió la clase. */
+  /** true if the user changed the class. */
   edited?: boolean;
 }
 
 export const labelOf = (d: Detection): string => classLabels[d.cls] ?? '?';
 
-/** Palabra: índices de detecciones, de izquierda a derecha. */
+/** Word: detection indices, left to right. */
 export type Word = number[];
-/** Línea: palabras de izquierda a derecha. Las líneas se ordenan de arriba abajo. */
+/** Line: words left to right. Lines are ordered top to bottom. */
 export type TextLine = Word[];

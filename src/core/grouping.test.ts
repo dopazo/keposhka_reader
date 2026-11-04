@@ -14,7 +14,7 @@ const expected = JSON.parse(readFileSync('test/golden/grouping.json', 'utf8')) a
   images: Record<string, number[][][]>;
 };
 
-/** Caja de 40x60 px con la esquina izquierda en (x, y) sobre una imagen de 1000x1000, clase 10 ('A') por defecto. */
+/** 40x60 px box with its top-left corner at (x, y) on a 1000x1000 image, class 10 ('A') by default. */
 const box = (x: number, y: number, cls = 10, w = 40, h = 60, conf = 0.9): Detection => ({
   box: [x / 1000, y / 1000, (x + w) / 1000, (y + h) / 1000],
   cls,
@@ -23,21 +23,21 @@ const box = (x: number, y: number, cls = 10, w = 40, h = 60, conf = 0.9): Detect
 const group = (d: Detection[]) => groupDetections(d, 1000, 1000);
 
 describe('groupDetections', () => {
-  it('sin detecciones', () => {
+  it('no detections', () => {
     expect(group([])).toEqual([]);
   });
 
-  it('palabras por gap relativo al ancho medio', () => {
-    // Gaps: 2 px (0.05 anchos, misma palabra), 8 px (0.2 anchos, palabra nueva).
+  it('words split by gap relative to the mean width', () => {
+    // Gaps: 2 px (0.05 widths, same word), 8 px (0.2 widths, new word).
     expect(group([box(100, 100), box(142, 100), box(190, 100)])).toEqual([[[0, 1], [2]]]);
   });
 
-  it('líneas de arriba abajo y caracteres de izquierda a derecha aunque lleguen desordenados', () => {
+  it('lines top to bottom and characters left to right even when they arrive unordered', () => {
     const d = [box(142, 300), box(100, 100), box(100, 300), box(142, 100)];
     expect(group(d)).toEqual([[[1, 3]], [[2, 0]]]);
   });
 
-  it('sigue una línea inclinada (10°) que el agrupamiento por Y global partiría', () => {
+  it('follows a tilted line (10°) that a global Y grouping would split', () => {
     const line1 = Array.from({ length: 12 }, (_, k) => box(100 + 44 * k, 100 + 7.8 * k));
     const line2 = Array.from({ length: 12 }, (_, k) => box(100 + 44 * k, 260 + 7.8 * k));
     const lines = group([...line1, ...line2]);
@@ -46,18 +46,18 @@ describe('groupDetections', () => {
     expect(lines[1]!.flat()).toEqual(Array.from({ length: 12 }, (_, k) => 12 + k));
   });
 
-  it('los dígrafos ocupan su caja como cualquier carácter', () => {
+  it('digraphs take their box like any other character', () => {
     const d = [box(100, 100, 16), box(142, 100, 11)]; // CH a
     expect(transcribe(d, group(d))).toBe('CHa');
   });
 
-  it('columnas lejanas no se encadenan', () => {
+  it('distant columns are not chained', () => {
     expect(group([box(100, 100), box(100 + 40 + 60 * 3.5, 100)])).toHaveLength(2);
   });
 });
 
-describe('paridad con tool/calibrate_grouping.py sobre las detecciones del test dorado', () => {
-  it('mismas constantes', () => {
+describe('parity with tool/calibrate_grouping.py on the golden detections', () => {
+  it('same constants', () => {
     expect(expected.k_line).toBe(kLine);
     expect(expected.k_word).toBe(kWord);
     expect(expected.max_link_gap).toBe(maxLinkGap);
@@ -69,7 +69,7 @@ describe('paridad con tool/calibrate_grouping.py sobre las detecciones del test 
     });
   }
 
-  it('rule_53: transcripción completa', () => {
+  it('rule_53: full transcription', () => {
     const entry = golden.images.find((e) => e.image === 'rule_53.png')!;
     const text = transcribe(entry.detections, groupDetections(entry.detections, entry.width, entry.height)).replaceAll('?', '');
     expect(text.split('\n')).toEqual([

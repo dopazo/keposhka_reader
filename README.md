@@ -1,65 +1,63 @@
 # Keposhka Reader
 
-Lector del alfabeto ficticio **Keposhka** a partir de imágenes, al estilo de Google Lens: detecta cada glifo con un
-modelo YOLO, pinta la letra latina encima de la imagen y arma la transcripción. Es una **página web estática**
-(HTML/TypeScript, sin servidor) pensada para alojarse en GitHub Pages; la inferencia corre en el navegador.
+Reads the fictional **Keposhka** alphabet from images, Google Lens style: a YOLO model detects every glyph, the Latin
+letter is drawn on top of the image and the transcription is built. It is a **static web page** (HTML/TypeScript, no
+server) meant to be hosted on GitHub Pages; inference runs in your browser, so images never leave your device.
 
-> Proyecto no oficial, hecho por fans.
+> Unofficial fan project.
 
-## Repositorios relacionados
+## Related repositories
 
-| Repositorio | Qué es |
+| Repository | What it is |
 |---|---|
-| [keposhka_detector_model](https://github.com/dopazo/keposhka_detector_model) | Entrenamiento y exportación del modelo de detección (fuente del `.tflite`). |
-| `keposhka_reader_flutter` | Versión nativa (Android y Windows) que funciona sin conexión. Misma lógica, otra base de código. |
-| `keposhka_labeling` | Herramienta de etiquetado del dataset. |
+| [keposhka_detector_model](https://github.com/dopazo/keposhka_detector_model) | Training and export of the detection model (source of the `.tflite`). |
+| `keposhka_reader_flutter` | Native version (Android and Windows) that works fully offline. Same logic, different codebase. |
+| `keposhka_labeling` | Dataset labeling tool. |
 
-## Modelo
+## Model
 
-La app usa `keposhka_detector.tflite` (FP16, ~18.5 MB) exportado desde
+The app uses `keposhka_detector.tflite` (FP16, ~18.5 MB) exported from
 [keposhka_detector_model](https://github.com/dopazo/keposhka_detector_model):
 
-- Entrada: `[1, 1280, 1280, 3]` float32, RGB / 255, con letterbox (relleno gris 114).
-- Salida: `[1, 74, 33600]`, canales primero (cx, cy, w, h normalizados al lienzo de 1280 + 70 puntajes de clase).
-  El NMS (confianza 0.25, IoU 0.45) se hace en la app.
-- 70 clases: A-Z, a-z, 0-9 y los dígrafos CH, GH, SH, TH.
+- Input: `[1, 1280, 1280, 3]` float32, RGB / 255, letterboxed (gray 114 padding).
+- Output: `[1, 74, 33600]`, channels first (cx, cy, w, h normalized to the 1280 canvas + 70 class scores). NMS
+  (confidence 0.25, IoU 0.45) is done in the app.
+- 70 classes: A-Z, a-z, 0-9 and the digraphs CH, GH, SH, TH.
 
-Al copiar el modelo a este repo, anota de qué versión o commit de `keposhka_detector_model` viene.
+When the model file in this repo is replaced, note which version or commit of `keposhka_detector_model` it comes from.
 
-## Estado
+## Status
 
-Aún no hay app, solo una prueba de viabilidad (fuera de este repo) con **LiteRT.js** (`@litertjs/core`) cargando el
-mismo `.tflite` que la versión Flutter:
+The core logic and the in-browser detector are done; the app UI is not built yet.
 
-| Backend | Paridad con los goldens de la versión Flutter | Inferencia (portátil, 1280x1280) |
+- **Core** (`src/core/`): TypeScript port, free of browser dependencies, of the Flutter version's logic: `yolo.ts`
+  (letterbox, decoding, NMS), `grouping.ts` (lines and words, `kLine = 0.6`, `kWord = 0.10`), `transcription.ts`
+  (transcription and quality summary), `labels.ts` (70 classes and font glyphs) and `confidence.ts`. Tests check
+  grouping and transcription against `test/golden/` (copied from the Flutter version: same detections, same lines and
+  words).
+- **Detector** (`src/inference/`): `Detector` client plus a Web Worker running [LiteRT.js](https://ai.google.dev/edge/litert/web)
+  (`@litertjs/core`). It tries WebGPU and falls back to WASM. The development page `/parity.html` runs it on the golden
+  images; with both backends every box and class matches the reference (5 images, 505 boxes).
+
+| Backend | Max confidence difference vs. reference | Inference time (laptop, 1280x1280) |
 |---|---|---|
-| WASM (CPU, 1 hilo) | Todas las cajas y clases coinciden (5 imágenes, 505 cajas); diferencia máx. de confianza 0.018 | ~7 s |
-| WebGPU | Todas las cajas y clases coinciden; diferencia máx. de confianza 0.052 | ~0.2-0.8 s incluyendo lectura del resultado |
+| WebGPU | 0.052 (FP16) | ~200 ms per image after the first (~3 s to compile shaders) |
+| WASM (CPU, single thread) | 0.018 | ~3 s |
 
-Conclusión: es viable. WebGPU da tiempos aceptables y WASM sirve de respaldo (lento). Pendiente: medir en móviles,
-comprobar el fallback cuando no hay WebGPU.
+Still to measure: phones, and the fallback in browsers without WebGPU.
 
-## Núcleo (`src/core/`)
-
-Port a TypeScript, sin dependencias de navegador, de la lógica de la versión Flutter: `yolo.ts` (letterbox,
-decodificación y NMS), `grouping.ts` (líneas y palabras, `kLine = 0.6`, `kWord = 0.10`), `transcription.ts`
-(transcripción y resumen de calidad), `labels.ts` (70 clases y glifos de la fuente) y `confidence.ts`. Los tests comprueban
-agrupación y transcripción contra `test/golden/` (copiados de la versión Flutter: mismas detecciones, mismas líneas y
-palabras).
+## Development
 
 ```bash
 npm install
+npm run dev       # then open /parity.html?acc=webgpu (or acc=wasm)
 npm test          # Vitest
 npm run typecheck
 ```
 
 ## Plan
 
-1. ~~Vite + TypeScript y portar el núcleo con tests contra los goldens.~~ Hecho (aún sin UI).
-2. ~~Inferencia en un Web Worker (LiteRT.js), con paridad en navegador contra las detecciones doradas.~~ Hecho:
-   `src/inference/` (cliente `Detector` + worker; prueba WebGPU y cae a WASM) y la página de desarrollo
-   `/parity.html` (`?acc=wasm` o `?acc=webgpu`; con `npm run dev`). Ambos backends dan paridad total. Tiempos medidos
-   en el portátil: WebGPU ~200 ms por imagen tras la primera (~3 s por compilar shaders), WASM ~3 s.
-   LiteRT.js usa `importScripts` y `locateFile` relativos al script; el worker lo adapta (ver `worker.ts`).
-3. Overlay (Canvas/SVG), corrección manual, historial en IndexedDB, guardar PNG, pegar y arrastrar y soltar.
-4. Despliegue en GitHub Pages (con `base` configurado y service worker para uso sin conexión tras la primera carga).
+1. ~~TypeScript core with tests against the goldens.~~ Done.
+2. ~~Detector in a Web Worker with in-browser parity.~~ Done.
+3. Overlay (Canvas/SVG), manual correction, history in IndexedDB, save as PNG, paste and drag and drop.
+4. Deploy to GitHub Pages (`base` configured, service worker for offline use after the first load).

@@ -4,8 +4,8 @@ import { labelOf, type Detection, type TextLine } from './types';
 export const isLowConfidence = (d: Detection): boolean => !d.edited && d.conf < lowConfidence;
 
 /**
- * Transcripción latina: una línea por `TextLine`, palabras separadas por espacio. Los dígrafos aparecen como su
- * etiqueta (`CH`, `sh`) y las detecciones de baja confianza llevan `?` detrás para no ocultar la incertidumbre.
+ * Latin transcription: one line per `TextLine`, words separated by a space. Digraphs appear as their label (`CH`,
+ * `sh`) and low-confidence detections are followed by `?` so the uncertainty is not hidden.
  */
 export function transcribe(detections: readonly Detection[], lines: readonly TextLine[]): string {
   return lines
@@ -24,7 +24,7 @@ export function transcribe(detections: readonly Detection[], lines: readonly Tex
     .join('\n');
 }
 
-/** Resumen verde / amarillo / rojo. Una detección editada cuenta como verde (confianza 1.0). */
+/** Green / yellow / red summary. An edited detection counts as green (confidence 1.0). */
 export function qualitySummary(detections: readonly Detection[]) {
   let green = 0;
   let yellow = 0;
@@ -44,7 +44,7 @@ export function qualitySummary(detections: readonly Detection[]) {
     total,
     redFraction,
     isLowQuality: redFraction > lowQualityRedFraction,
-    /** Todo verde (alta confianza o corregido): dispara el sello "APROBADO". */
+    /** All green (high confidence or corrected): triggers the "APPROVED" stamp. */
     isApproved: total > 0 && yellow === 0 && red === 0,
   };
 }

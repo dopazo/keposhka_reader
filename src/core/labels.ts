@@ -1,4 +1,4 @@
-/** Mapeo de las 70 clases del modelo a sus etiquetas (0-9, luego A-Z y a-z con los dígrafos intercalados). */
+/** Mapping from the 70 model classes to their labels (0-9, then A-Z and a-z with the digraphs interleaved). */
 export const classLabels: readonly string[] = [
   '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
   'A', 'a', 'B', 'b', 'C', 'c', 'CH', 'ch',
@@ -12,13 +12,13 @@ export const classLabels: readonly string[] = [
 
 export const numClasses = 70;
 
-/** Etiqueta para lectores de pantalla: "A mayúscula", "ch minúscula", "7". */
+/** Label for screen readers: "uppercase A", "lowercase ch", "7". */
 export function spokenLabel(label: string): string {
   if (label.toUpperCase() === label.toLowerCase()) return label;
-  return label === label.toUpperCase() ? `${label} mayúscula` : `${label} minúscula`;
+  return label === label.toUpperCase() ? `uppercase ${label}` : `lowercase ${label}`;
 }
 
-/** Los dígrafos usan caracteres especiales en la fuente Keposhka; el resto es mapeo directo. */
+/** Digraphs use special characters in the Keposhka font; everything else maps directly. */
 const digraphGlyphs: Record<string, string> = {
   CH: '(', ch: ')',
   GH: '\\', gh: '|',
@@ -30,7 +30,7 @@ export function keposhkaChar(label: string): string {
   return digraphGlyphs[label] ?? label;
 }
 
-/** Orden del carrusel de referencia: mayúsculas, minúsculas y números (dígrafos en su posición alfabética). */
+/** Reference carousel order: uppercase, lowercase and numbers (digraphs in their alphabetical position). */
 export const allLabelsOrdered: readonly string[] = [
   'A', 'B', 'C', 'CH', 'D', 'E', 'F', 'G', 'GH', 'H', 'I', 'J', 'K', 'L', 'M',
   'N', 'O', 'P', 'Q', 'R', 'S', 'SH', 'T', 'TH', 'U', 'V', 'W', 'X', 'Y', 'Z',

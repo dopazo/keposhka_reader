@@ -1,5 +1,5 @@
-// Herramienta de desarrollo (no es la app): corre el detector real sobre las imágenes doradas y compara con
-// test/golden/detections.json. Uso: `npm run dev` y abrir /parity.html?acc=webgpu (o wasm).
+// Development tool (not the app): runs the real detector on the golden images and compares with
+// test/golden/detections.json. Usage: `npm run dev` and open /parity.html?acc=webgpu (or wasm).
 import golden from '../../test/golden/detections.json';
 import { Detector } from '../inference/detector';
 import type { Accelerator } from '../inference/protocol';
@@ -34,7 +34,7 @@ async function main() {
     modelUrl: `${base}models/keposhka_detector.tflite`,
     accelerators: acc ? [acc] : undefined,
   });
-  log(`acelerador: ${used}, carga: ${(performance.now() - t0).toFixed(0)} ms`);
+  log(`accelerator: ${used}, load: ${(performance.now() - t0).toFixed(0)} ms`);
 
   const rows = [];
   for (const g of golden.images) {
@@ -76,7 +76,7 @@ async function main() {
     log(JSON.stringify(row));
   }
   const ok = rows.every((r) => r.sizeOk && r.expected === r.got && r.matched === r.expected && r.clsOk === r.expected);
-  log(ok ? 'PARIDAD OK' : 'PARIDAD FALLA');
+  log(ok ? 'PARITY OK' : 'PARITY FAILED');
   detector.dispose();
   (window as unknown as { __parity: unknown }).__parity = { ok, accelerator: used, rows };
 }

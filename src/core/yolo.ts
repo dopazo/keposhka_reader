@@ -1,22 +1,22 @@
 import type { Detection } from './types';
 
-/** Contrato del modelo (ver README). */
+/** Model contract (see README). */
 export const modelInputSize = 1280;
 export const modelNumClasses = 70;
 export const modelNumCandidates = 33600;
 export const defaultConfidenceThreshold = 0.25;
 export const defaultIouThreshold = 0.45;
-/** Gris del relleno del letterbox (igual que Ultralytics). */
+/** Letterbox padding gray (same as Ultralytics). */
 export const letterboxFill = 114;
 
-/** Cómo se colocó la imagen dentro del lienzo de 1280. */
+/** How the image was placed inside the 1280 canvas. */
 export interface LetterboxInfo {
-  /** Escala imagen -> lienzo. */
+  /** Image -> canvas scale. */
   r: number;
-  /** Relleno izquierdo y superior, en píxeles del lienzo. */
+  /** Left and top padding, in canvas pixels. */
   padX: number;
   padY: number;
-  /** Tamaño de la imagen escalada dentro del lienzo. */
+  /** Size of the scaled image inside the canvas. */
   scaledW: number;
   scaledH: number;
 }
@@ -30,8 +30,8 @@ export function letterboxInfo(width: number, height: number, size = modelInputSi
 }
 
 /**
- * Escribe en `out` (NHWC plano, size*size*3, RGB /255) la imagen RGBA con letterbox. El redimensionado es bilineal con
- * la convención de OpenCV `INTER_LINEAR` (centros de píxel en +0.5, sin antialias), la que usa Ultralytics.
+ * Writes the letterboxed RGBA image into `out` (flat NHWC, size*size*3, RGB /255). Resizing is bilinear with the
+ * OpenCV `INTER_LINEAR` convention (pixel centres at +0.5, no antialiasing), the one Ultralytics uses.
  */
 export function letterboxInto(
   rgba: Uint8Array | Uint8ClampedArray,
@@ -40,8 +40,8 @@ export function letterboxInto(
   out: Float32Array,
   size = modelInputSize,
 ): LetterboxInfo {
-  if (rgba.length !== width * height * 4) throw new Error('rgba no coincide con width*height*4');
-  if (out.length !== size * size * 3) throw new Error('out no coincide con size*size*3');
+  if (rgba.length !== width * height * 4) throw new Error('rgba does not match width*height*4');
+  if (out.length !== size * size * 3) throw new Error('out does not match size*size*3');
   const lb = letterboxInfo(width, height, size);
   out.fill(letterboxFill / 255);
 
@@ -109,8 +109,8 @@ export interface DecodeOptions {
 }
 
 /**
- * Decodifica la salida `[1, 74, 33600]` (canales primero, plana) y aplica NMS entre todas las clases. Devuelve
- * recuadros normalizados [0, 1] sobre la imagen de `imageWidth` x `imageHeight`, en orden de puntaje descendente.
+ * Decodes the `[1, 74, 33600]` output (channels first, flat) and applies NMS across all classes. Returns boxes
+ * normalized to [0, 1] over the `imageWidth` x `imageHeight` image, in descending score order.
  */
 export function decodeYoloOutput(
   output: Float32Array,
@@ -124,9 +124,9 @@ export function decodeYoloOutput(
   const n = opts.numCandidates ?? modelNumCandidates;
   const numClasses = opts.numClasses ?? modelNumClasses;
   const size = opts.size ?? modelInputSize;
-  if (output.length !== (4 + numClasses) * n) throw new Error('salida con tamaño inesperado');
+  if (output.length !== (4 + numClasses) * n) throw new Error('unexpected output size');
 
-  // 1. Argmax por candidato y filtro de confianza.
+  // 1. Argmax per candidate and confidence filter.
   const keptIdx: number[] = [];
   const keptCls: number[] = [];
   const keptScore: number[] = [];
@@ -148,7 +148,7 @@ export function decodeYoloOutput(
   }
   if (keptIdx.length === 0) return [];
 
-  // 2. cx, cy, w, h (0-1 sobre el lienzo) -> esquinas en píxeles del lienzo.
+  // 2. cx, cy, w, h (0-1 over the canvas) -> corners in canvas pixels.
   const m = keptIdx.length;
   const boxes = new Float64Array(m * 4);
   for (let k = 0; k < m; k++) {
@@ -163,10 +163,10 @@ export function decodeYoloOutput(
     boxes[k * 4 + 3] = cy + h / 2;
   }
 
-  // 3. NMS (IoU en el lienzo, entre todas las clases).
+  // 3. NMS (IoU on the canvas, across all classes).
   const keep = nonMaxSuppression(boxes, keptScore, iouThr);
 
-  // 4. Quitar relleno, volver a píxeles de la imagen y normalizar.
+  // 4. Remove padding, go back to image pixels and normalize.
   const toX = (v: number) => Math.min(Math.max((v - lb.padX) / lb.r, 0), imageWidth) / imageWidth;
   const toY = (v: number) => Math.min(Math.max((v - lb.padY) / lb.r, 0), imageHeight) / imageHeight;
   const result: Detection[] = [];
@@ -182,8 +182,8 @@ export function decodeYoloOutput(
 }
 
 /**
- * NMS voraz: ordena por puntaje y descarta los recuadros con IoU > `iouThreshold` respecto a uno ya elegido.
- * `boxes` es plano (x0, y0, x1, y1 por recuadro). Devuelve índices en orden de puntaje descendente.
+ * Greedy NMS: sorts by score and discards boxes with IoU > `iouThreshold` against an already chosen one.
+ * `boxes` is flat (x0, y0, x1, y1 per box). Returns indices in descending score order.
  */
 export function nonMaxSuppression(boxes: Float64Array, scores: number[], iouThreshold: number): number[] {
   const order = scores.map((_, i) => i).sort((a, b) => scores[b]! - scores[a]!);

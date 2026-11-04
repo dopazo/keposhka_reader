@@ -3,7 +3,7 @@ import type { Accelerator, WorkerRequest, WorkerResponse } from './protocol';
 
 export interface DetectionResult {
   detections: Detection[];
-  /** Tamaño de la copia de trabajo sobre la que están normalizadas las cajas. */
+  /** Size of the working image the boxes are normalized to. */
   width: number;
   height: number;
   ms: number;
@@ -17,8 +17,8 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 type Pending = { resolve: (r: WorkerResponse) => void; reject: (e: Error) => void };
 
 /**
- * Cliente del worker de inferencia. Cada petición lleva un id y falla con `DetectorError` si el worker muere o se
- * llama a `dispose` (nunca se queda colgada).
+ * Client of the inference worker. Every request carries an id and fails with `DetectorError` if the worker dies or
+ * `dispose` is called (it never hangs).
  */
 export class Detector {
   private worker: Worker | null = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -34,13 +34,13 @@ export class Detector {
       if (ev.data.type === 'error') p.reject(new DetectorError(ev.data.message));
       else p.resolve(ev.data);
     };
-    this.worker!.onerror = (ev) => this.failAll(new DetectorError(`El worker falló: ${ev.message}`));
-    this.worker!.onmessageerror = () => this.failAll(new DetectorError('Mensaje del worker ilegible'));
+    this.worker!.onerror = (ev) => this.failAll(new DetectorError(`Worker failed: ${ev.message}`));
+    this.worker!.onmessageerror = () => this.failAll(new DetectorError('Unreadable message from worker'));
   }
 
-  /** Carga el modelo (una vez). Prueba los aceleradores en orden; por defecto WebGPU y, si falla, WASM. */
+  /** Loads the model (once). Tries the accelerators in order; WebGPU by default and, if that fails, WASM. */
   load(opts: { wasmDir: string; modelUrl: string; accelerators?: Accelerator[] }): Promise<Accelerator> {
-    // El worker resuelve las rutas relativas respecto a su propio script, así que se envían absolutas.
+    // The worker resolves relative paths against its own script, so absolute ones are sent.
     const abs = (u: string) => new URL(u, document.baseURI).href;
     this.ready ??= this.send({
       type: 'load',
@@ -52,7 +52,7 @@ export class Detector {
   }
 
   async detect(image: Blob): Promise<DetectionResult> {
-    if (!this.ready) throw new DetectorError('Llama a load() antes de detect()');
+    if (!this.ready) throw new DetectorError('Call load() before detect()');
     await this.ready;
     const r = (await this.send({ type: 'detect', image })) as Extract<WorkerResponse, { type: 'detected' }>;
     return { detections: r.detections, width: r.width, height: r.height, ms: r.ms, accelerator: r.accelerator };
@@ -61,11 +61,11 @@ export class Detector {
   dispose(): void {
     this.worker?.terminate();
     this.worker = null;
-    this.failAll(new DetectorError('Detector liberado'));
+    this.failAll(new DetectorError('Detector disposed'));
   }
 
   private send(req: DistributiveOmit<WorkerRequest, 'id'>): Promise<WorkerResponse> {
-    if (!this.worker) return Promise.reject(new DetectorError('Detector liberado'));
+    if (!this.worker) return Promise.reject(new DetectorError('Detector disposed'));
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });

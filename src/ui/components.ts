@@ -1,13 +1,27 @@
 import { allLabelsOrdered, keposhkaChar, spokenLabel } from '../core/labels';
-import { el, icon } from './dom';
+import { el, icon, icons } from './dom';
 
-export function header(): HTMLElement {
-  return el(
-    'header',
-    { class: 'app-header' },
-    el('div', { class: 'mark', 'aria-hidden': 'true' }, 'K'),
-    el('h1', {}, 'Keposhka Reader'),
+export function header(opts: { title?: string; subtitle?: string; onBack?: () => void } = {}): HTMLElement {
+  const h = el('header', { class: 'app-header' });
+  if (opts.onBack) h.append(iconButton({ icon: icons.back, label: 'Back', secondary: true, onClick: opts.onBack }));
+  else h.append(el('div', { class: 'mark', 'aria-hidden': 'true' }, 'K'));
+  h.append(
+    el(
+      'div',
+      { class: 'titles' },
+      el('h1', {}, opts.title ?? 'Keposhka Reader'),
+      opts.subtitle ? el('p', {}, opts.subtitle) : null,
+    ),
   );
+  return h;
+}
+
+/** Square icon-only button; `label` is its accessible name. */
+export function iconButton(opts: { icon: string; label: string; flip?: boolean; secondary?: boolean; onClick: () => void }): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: `btn icon${opts.secondary ? ' secondary' : ''}`, 'aria-label': opts.label, title: opts.label });
+  b.append(icon(opts.icon, opts.flip));
+  b.addEventListener('click', opts.onClick);
+  return b;
 }
 
 export function brutalButton(opts: { text: string; icon?: string; secondary?: boolean; className?: string; onClick: () => void }): HTMLButtonElement {

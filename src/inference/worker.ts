@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { loadAndCompile, loadLiteRt, Tensor, type CompiledModel } from '@litertjs/core';
+import { prepareWorkingImage } from '../core/preparation';
 import { decodeYoloOutput, letterboxInto, modelInputSize } from '../core/yolo';
 import type { Detection } from '../core/types';
 import type { Accelerator, WorkerRequest, WorkerResponse } from './protocol';
@@ -42,16 +43,28 @@ async function load(wasmDir: string, modelUrl: string, preferred: Accelerator[])
   throw new Error(`Could not load the model (${preferred.join(', ')}): ${String(lastError)}`);
 }
 
-async function detect(blob: Blob): Promise<{ detections: Detection[]; width: number; height: number; ms: number }> {
+interface DetectOutput {
+  detections: Detection[];
+  width: number;
+  height: number;
+  rgba: ArrayBuffer;
+  ms: number;
+}
+
+async function detect(blob: Blob, angleDegrees: number): Promise<DetectOutput> {
   if (!model) throw new Error('The model is not loaded');
   const t0 = performance.now();
   // `from-image` applies the EXIF orientation, like the native codec of the Flutter version.
   const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-  const { width, height } = bitmap;
-  const ctx = new OffscreenCanvas(width, height).getContext('2d')!;
+  const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(bitmap, 0, 0);
+  const decoded = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
   bitmap.close();
-  const { data } = ctx.getImageData(0, 0, width, height);
+  // Downscale to 4096 and rotate (same order and math as the Flutter version); the boxes refer to this image.
+  const { rgba: data, width, height } = prepareWorkingImage(
+    { rgba: decoded.data, width: decoded.width, height: decoded.height },
+    angleDegrees,
+  );
 
   const lb = letterboxInto(data, width, height, input);
   const tensor = new Tensor(input, [1, modelInputSize, modelInputSize, 3]);
@@ -67,7 +80,7 @@ async function detect(blob: Blob): Promise<{ detections: Detection[]; width: num
   cpuOut.delete();
   for (const t of outputs) if (t !== outputs[0]) t.delete();
 
-  return { detections: decodeYoloOutput(raw, lb, width, height), width, height, ms: performance.now() - t0 };
+  return { detections: decodeYoloOutput(raw, lb, width, height), width, height, rgba: data.buffer as ArrayBuffer, ms: performance.now() - t0 };
 }
 
 self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
@@ -78,7 +91,12 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
       const acc = await load(req.wasmDir, req.modelUrl, req.accelerators);
       reply({ id: req.id, type: 'loaded', accelerator: acc });
     } else {
-      reply({ id: req.id, type: 'detected', ...(await detect(req.image)), accelerator: accelerator! });
+      const out = await detect(req.image, req.angleDegrees);
+      // The pixel buffer is transferred, not copied (up to 67 MB).
+      (self as DedicatedWorkerGlobalScope).postMessage(
+        { id: req.id, type: 'detected', ...out, accelerator: accelerator! } satisfies WorkerResponse,
+        [out.rgba],
+      );
     }
   } catch (e) {
     reply({ id: req.id, type: 'error', message: e instanceof Error ? e.message : String(e) });

@@ -6,6 +6,8 @@ export interface DetectionResult {
   /** Size of the working image the boxes are normalized to. */
   width: number;
   height: number;
+  /** The working image (EXIF applied, downscaled, rotated): what the detections refer to and what the overlay draws on. */
+  image: ImageData;
   ms: number;
   accelerator: Accelerator;
 }
@@ -51,11 +53,13 @@ export class Detector {
     return this.ready;
   }
 
-  async detect(image: Blob): Promise<DetectionResult> {
+  /** `angleDegrees`: manual rotation, positive = clockwise; applied after downscaling (see `prepareWorkingImage`). */
+  async detect(image: Blob, angleDegrees = 0): Promise<DetectionResult> {
     if (!this.ready) throw new DetectorError('Call load() before detect()');
     await this.ready;
-    const r = (await this.send({ type: 'detect', image })) as Extract<WorkerResponse, { type: 'detected' }>;
-    return { detections: r.detections, width: r.width, height: r.height, ms: r.ms, accelerator: r.accelerator };
+    const r = (await this.send({ type: 'detect', image, angleDegrees })) as Extract<WorkerResponse, { type: 'detected' }>;
+    const pixels = new ImageData(new Uint8ClampedArray(r.rgba), r.width, r.height);
+    return { detections: r.detections, width: r.width, height: r.height, image: pixels, ms: r.ms, accelerator: r.accelerator };
   }
 
   dispose(): void {

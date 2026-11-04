@@ -16,3 +16,25 @@ export function setCurrentImage(image: PickedImage | null): void {
 export function getCurrentImage(): PickedImage | null {
   return current;
 }
+
+import type { Detection } from '../core/types';
+import type { Accelerator } from '../inference/protocol';
+
+/** Output of a detection run: the editable list and the working image it refers to. */
+export interface TranslationResult {
+  detections: Detection[];
+  image: ImageData;
+  ms: number;
+  accelerator: Accelerator;
+  angleDegrees: number;
+}
+
+let result: TranslationResult | null = null;
+
+export function setResult(r: TranslationResult | null): void {
+  result = r;
+}
+
+export function getResult(): TranslationResult | null {
+  return result;
+}

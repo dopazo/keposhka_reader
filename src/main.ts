@@ -1,7 +1,8 @@
 import './ui/theme.css';
 import { startRouter } from './ui/router';
 import { homeScreen } from './ui/screens/home';
-import { prepareScreen, translationScreen } from './ui/screens/stubs';
+import { prepareScreen } from './ui/screens/prepare';
+import { translationScreen } from './ui/screens/stubs';
 
 startRouter(document.getElementById('app')!, {
   home: homeScreen,

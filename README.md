@@ -28,7 +28,7 @@ When the model file in this repo is replaced, note which version or commit of `k
 
 ## Status
 
-The core logic and the in-browser detector are done; the app UI is not built yet.
+The core logic, the in-browser detector and the app shell + Home screen (`src/ui/`, brutalist theme, image input by file, paste, drag and drop and camera, hash routing) are done. Prepare, translation, history and offline support are still to build.
 
 - **Core** (`src/core/`): TypeScript port, free of browser dependencies, of the Flutter version's logic: `yolo.ts`
   (letterbox, decoding, NMS), `grouping.ts` (lines and words, `kLine = 0.6`, `kWord = 0.10`), `transcription.ts`

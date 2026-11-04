@@ -1,0 +1,190 @@
+/* Brutalist Soviet theme, ported from the Flutter app (app_colors.dart, app_typography.dart, brutal_button.dart). */
+
+@font-face { font-family: 'BebasNeue'; src: url('/fonts/BebasNeue-Regular.ttf'); font-display: swap; }
+@font-face { font-family: 'Oswald'; font-weight: 400; src: url('/fonts/Oswald-Regular.ttf'); font-display: swap; }
+@font-face { font-family: 'Oswald'; font-weight: 500; src: url('/fonts/Oswald-Medium.ttf'); font-display: swap; }
+@font-face { font-family: 'Oswald'; font-weight: 700; src: url('/fonts/Oswald-Bold.ttf'); font-display: swap; }
+@font-face { font-family: 'JetBrainsMono'; src: url('/fonts/JetBrainsMono-Regular.ttf'); font-display: swap; }
+@font-face { font-family: 'Keposhka'; src: url('/fonts/KeposhkaRegular.otf'); font-display: swap; }
+
+:root {
+  --red: #89181a;
+  --red-dark: #6b1315;
+  --red-light: #a51e21;
+  --black: #000;
+  --white: #fff;
+  --cream: #f5f0e6;
+  --steel: #2a2a2a;
+  --concrete: #1a1a1a;
+  --conf-high: #9ccb64;
+  --conf-mid: #e2b44a;
+  --conf-low: #f0585b;
+
+  --font-display: 'BebasNeue', Impact, sans-serif;
+  --font-body: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-mono: 'JetBrainsMono', ui-monospace, monospace;
+  --font-keposhka: 'Keposhka', sans-serif;
+
+  --shadow: 4px 4px 0 var(--black);
+}
+
+*, *::before, *::after { box-sizing: border-box; border-radius: 0; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  background: var(--concrete);
+  color: var(--cream);
+  font-family: var(--font-body);
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app { min-height: 100%; display: flex; flex-direction: column; }
+
+/* Faint static noise over everything, like the Flutter NoiseOverlay (opacity 0.02). */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='42'/><feColorMatrix type='saturate' values='0'/></filter><rect width='128' height='128' filter='url(%23n)'/></svg>");
+}
+
+:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- Header ---------- */
+
+.app-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  background:
+    repeating-linear-gradient(45deg, rgb(0 0 0 / 0.1) 0 2px, transparent 2px 4px),
+    var(--red);
+  border-bottom: 4px solid var(--black);
+}
+.app-header .mark {
+  width: 32px; height: 32px; display: grid; place-items: center;
+  background: var(--black); border: 1px solid rgb(245 240 230 / 0.2);
+  font-family: var(--font-keposhka); font-size: 20px; color: var(--cream);
+}
+.app-header h1 {
+  margin: 0; color: var(--white);
+  font: 500 18px/1 var(--font-body); letter-spacing: 3px; text-transform: uppercase;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%;
+  padding: 12px 24px;
+  background: var(--red); color: var(--cream);
+  border: 2px solid var(--black); box-shadow: var(--shadow);
+  font: 500 18px/1.2 var(--font-body); letter-spacing: 2px; text-transform: uppercase;
+  cursor: pointer; transition: transform 100ms, box-shadow 100ms;
+}
+.btn.secondary { background: var(--black); }
+.btn svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.btn:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: none; }
+.btn:focus-visible { border-color: var(--white); }
+.btn:disabled { opacity: 0.5; box-shadow: none; cursor: default; }
+
+/* ---------- Home ---------- */
+
+.home { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.home-main { flex: 1; display: flex; flex-direction: column; gap: 32px; padding: 24px; max-width: 720px; width: 100%; margin: 0 auto; }
+
+.logo { text-align: center; display: grid; gap: 8px; justify-items: center; padding-top: 24px; }
+.logo .title { font: clamp(30px, 10vw, 48px)/1 var(--font-keposhka); max-width: 100%; color: var(--cream); }
+.logo .subtitle { font: 500 14px/1 var(--font-body); letter-spacing: 4px; color: #6a6a6a; text-transform: uppercase; }
+.logo .rule { width: 200px; height: 2px; background: var(--red); }
+
+.actions { display: grid; gap: 16px; }
+.hint { margin: 0; text-align: center; font: 10px/1.5 var(--font-mono); color: rgb(245 240 230 / 0.5); text-transform: uppercase; }
+.touch-only { display: none; }
+@media (pointer: coarse) { .touch-only { display: inline-flex; } .desktop-only { display: none; } }
+
+.section-title {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
+  font: 500 14px/1 var(--font-body); letter-spacing: 2px; color: #6a6a6a; text-transform: uppercase;
+}
+.section-title::before { content: ''; width: 4px; height: 16px; background: var(--red); }
+
+.recents-empty {
+  height: 80px; display: grid; place-items: center;
+  background: rgb(42 42 42 / 0.2); border: 1px solid var(--steel);
+  font: 10px var(--font-mono); color: #6a6a6a; text-transform: uppercase;
+}
+.recents-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.ref-toggle {
+  align-self: center; display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; background: rgb(42 42 42 / 0.3); color: var(--cream);
+  border: 1px solid var(--steel); font: 10px var(--font-mono); text-transform: uppercase; cursor: pointer; white-space: nowrap;
+}
+
+/* Reference of the 70 characters: horizontal strip (narrow) or wrapped grid (wide). */
+.reference {
+  background: var(--concrete); border-top: 2px solid var(--steel);
+  display: flex; gap: 4px; padding: 4px; overflow-x: auto; list-style: none; margin: 0;
+}
+.reference[hidden] { display: none; }
+.ref-cell {
+  flex: none; width: 50px; height: 72px; display: grid; place-content: center; justify-items: center; gap: 2px;
+  background: rgb(42 42 42 / 0.3); border: 1px solid var(--steel);
+}
+.ref-cell .latin { font: 500 11px/1 var(--font-body); letter-spacing: 0; color: var(--cream); }
+.ref-cell .glyph { font: 28px/1 var(--font-keposhka); color: var(--cream); }
+
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 10; display: none; place-items: center;
+  background: rgb(0 0 0 / 0.7); pointer-events: none;
+}
+.drop-overlay.active { display: grid; }
+.drop-overlay span {
+  padding: 24px 32px; background: var(--red); color: var(--cream); border: 3px solid var(--cream);
+  font: 700 24px/1 var(--font-body); letter-spacing: 3px; text-transform: uppercase;
+}
+
+.site-footer {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  text-align: center; font: 10px/1.5 var(--font-mono); color: rgb(245 240 230 / 0.4); text-transform: uppercase;
+}
+
+/* Two panels from 840px: actions on the left, recents and reference on the right. */
+@media (min-width: 840px) {
+  .home-main { max-width: none; flex-direction: row; gap: 0; padding: 0; }
+  .home-main > .panel { flex: 1; padding: 32px; min-width: 0; }
+  .home-main > .panel + .panel { border-left: 4px solid var(--black); background: rgb(0 0 0 / 0.15); overflow-y: auto; }
+  .panel-actions { display: flex; flex-direction: column; gap: 48px; max-width: 520px; margin: 0 auto; }
+  .reference { flex-wrap: wrap; overflow: visible; border-top: 0; padding: 0; margin-top: 32px; }
+  .ref-toggle { display: none; }
+  .reference[hidden] { display: flex; }
+}
+
+/* ---------- Stub screens (steps 2 and 3) ---------- */
+
+.stub { flex: 1; display: grid; place-content: center; gap: 24px; padding: 24px; text-align: center; }
+.stub .btn { width: auto; }
+
+/* ---------- Toast ---------- */
+
+#toasts { position: fixed; left: 0; right: 0; bottom: 16px; display: grid; gap: 8px; justify-items: center; padding: 0 16px; z-index: 20; pointer-events: none; }
+.toast {
+  max-width: 560px; padding: 12px 16px; background: var(--red); color: var(--cream);
+  border: 2px solid var(--black); box-shadow: var(--shadow);
+  font: 12px/1.4 var(--font-mono); text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

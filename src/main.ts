@@ -1,4 +1,5 @@
 import './ui/theme.css';
+import { registerServiceWorker } from './ui/offline';
 import { startRouter } from './ui/router';
 import { homeScreen } from './ui/screens/home';
 import { prepareScreen } from './ui/screens/prepare';
@@ -9,3 +10,5 @@ startRouter(document.getElementById('app')!, {
   prepare: prepareScreen,
   translation: translationScreen,
 });
+
+registerServiceWorker();

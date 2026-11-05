@@ -331,3 +331,6 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 20px; background: v
 .chars { position: absolute; inset: 0; pointer-events: none; }
 .char { position: absolute; padding: 0; margin: 0; background: transparent; border: 0; pointer-events: none; }
 .char:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+
+.site-footer { display: grid; gap: 4px; justify-items: center; }
+.site-footer a { color: var(--cream); text-decoration: underline; text-underline-offset: 3px; }

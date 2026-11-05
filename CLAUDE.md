@@ -8,7 +8,7 @@ Keposhka Reader is a static web app (TypeScript + Vite, no backend) that reads t
 
 Sibling repos (all under `../`): `keposhka_reader_flutter` (native Android/Windows version, currently still in the folder `keposhka_translator`; the source of the logic and goldens ported here), `keposhka-detector-model` (training and export of the model; GitHub: https://github.com/dopazo/keposhka_detector_model), `keposhka_labeling` (dataset labeling). Whenever the grouping algorithm, constants or model contract change, they must change in the Flutter version and in `tool/calibrate_grouping.py` too, and the goldens must be regenerated there.
 
-Status: core, inference worker, app shell and Home exist (`src/ui/`: plain TS + DOM, no framework; `route.ts`/`imageFile.ts` are pure and tested). Prepare, the translation view, PNG export and RECENT are done; per-character accessibility is done; offline and deploy are not (see the plan in `README.md`).
+Status: core, inference worker, app shell and Home exist (`src/ui/`: plain TS + DOM, no framework; `route.ts`/`imageFile.ts` are pure and tested). Prepare, the translation view, PNG export and RECENT are done; per-character accessibility, offline (service worker) and the Pages workflow are done (not published: no remote yet) (see the plan in `README.md`).
 
 ## Commands
 
@@ -48,7 +48,8 @@ The Vitest tests cover only the pure core. Detector parity needs a real browser:
 - LiteRT.js inside a module worker: `importScripts` throws there and the Emscripten glue looks for the `.wasm` next to the running script. `worker.ts` replaces `importScripts` (sync XHR + global eval) and sets `self.Module.locateFile`. URLs sent to the worker must be absolute (`Detector.load` resolves them). Re-check this if `@litertjs/core` is upgraded.
 - LiteRT.js tensors are manually managed: call `.delete()` on inputs and outputs. The output buffer belongs to LiteRT, so copy it before deleting.
 - WebGPU's first inference includes shader compilation (~3 s); later ones take ~200 ms. WASM (single thread, GitHub Pages cannot set COOP/COEP headers) takes ~3 s. Confidence differs from the reference by up to ~0.05 on WebGPU (FP16) without changing boxes or classes.
-- Vite `base` is `./`; adjust it when deploying to `https://<user>.github.io/<repo>/` if relative paths break. GoRouter-style fallbacks do not exist on Pages: use hash routing if routes are added.
+- Vite `base` is `./` and works under `https://<user>.github.io/<repo>/` as is. There are no server fallbacks on Pages: keep hash routing.
+- Offline: `scripts/precache-plugin.ts` writes `dist/sw.js` at build (version = hash of the precached files). Do not put the placeholder names of `scripts/sw.template.js` in its comments (they are replaced by plain string substitution). Check with `npm run build && npm run preview`, wait for the worker to activate, stop the server and reload.
 
 ## Conventions
 

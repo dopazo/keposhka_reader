@@ -1,3 +1,4 @@
+import { buyMeACoffeeUrl } from '../../config';
 import { brutalButton, header, referenceList } from '../components';
 import { el, icon, icons } from '../dom';
 import { bindGlobalImageInput, createFilePicker, pasteFromClipboardApi, type ImageHandler } from '../input';
@@ -116,7 +117,14 @@ export const homeScreen: Screen = (root) => {
         el('div', { class: 'panel panel-side' }, recents, toggle, reference),
       ),
     ),
-    el('footer', { class: 'site-footer' }, 'Unofficial fan project · Images never leave your device'),
+    el(
+      'footer',
+      { class: 'site-footer' },
+      el('span', {}, 'Unofficial fan project · Images never leave your device · Works offline'),
+      buyMeACoffeeUrl
+        ? el('a', { href: buyMeACoffeeUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Buy me a coffee')
+        : null,
+    ),
     filePicker.element,
     cameraPicker.element,
     overlay,

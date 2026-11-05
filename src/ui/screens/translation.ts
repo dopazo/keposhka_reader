@@ -10,8 +10,9 @@ import {
 } from '../../core/editState';
 import { groupDetections } from '../../core/grouping';
 import { fileStamp } from '../../core/history';
-import { classLabels } from '../../core/labels';
-import { absoluteBox, hitTestDetection } from '../../core/overlay';
+import { characterLabel, moveInOrder } from '../../core/accessibility';
+import { classLabels, spokenLabel } from '../../core/labels';
+import { absoluteBox, hitTestDetection, readingOrder } from '../../core/overlay';
 import { qualitySummary, transcribe } from '../../core/transcription';
 import { labelOf } from '../../core/types';
 import { clampView, zoomAt, type Geometry, type View } from '../../core/zoom';
@@ -61,7 +62,37 @@ export const translationScreen: Screen = (root) => {
   const base = el('canvas', { 'aria-hidden': 'true' });
   const overlay = el('canvas', { 'aria-hidden': 'true' });
   const selection = el('div', { class: 'selection', hidden: '', 'aria-hidden': 'true' });
-  const stage = el('div', { class: 'stage' }, base, overlay, selection);
+  // The overlay is a canvas, so screen readers get one real element per character, in reading order. Only one is in
+  // the tab order (roving tabindex; arrows move through the text), otherwise the picker would be 300 tabs away.
+  // Pointer events are off: taps go through the canvas gestures, keyboard and assistive tech use `click`.
+  const order = readingOrder(lines, result.detections.length);
+  const charButtons = new Map<number, HTMLButtonElement>();
+  const charLayer = el('div', { class: 'chars', role: 'group', 'aria-label': `${order.length} characters in reading order. Press Enter on one to correct it.` });
+  let activeChar = order[0] ?? 0;
+  for (const i of order) {
+    const [l, t, r, b] = result.detections[i]!.box;
+    const btn = el('button', { type: 'button', class: 'char', tabindex: '-1' });
+    btn.style.cssText = `left:${l * 100}%;top:${t * 100}%;width:${(r - l) * 100}%;height:${(b - t) * 100}%`;
+    btn.addEventListener('click', () => {
+      activeChar = i;
+      apply(select(edit, i));
+    });
+    btn.addEventListener('focus', () => {
+      activeChar = i;
+      syncChars();
+      revealChar(i);
+    });
+    charButtons.set(i, btn);
+    charLayer.append(btn);
+  }
+  charLayer.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const target = step !== undefined ? moveInOrder(order, activeChar, step) : e.key === 'Home' ? order[0] : e.key === 'End' ? order[order.length - 1] : undefined;
+    if (target === undefined) return;
+    e.preventDefault();
+    charButtons.get(target)?.focus();
+  });
+  const stage = el('div', { class: 'stage' }, base, overlay, selection, charLayer);
   const viewer = el('div', { class: 'viewer' }, stage);
   for (const c of [base, overlay]) {
     c.width = imgW;
@@ -186,7 +217,9 @@ export const translationScreen: Screen = (root) => {
   const transcriptionBox = el('div', { class: 'transcription-box' }, transcriptionText, copyBtn);
 
   const undoBtn = iconButton({ icon: icons.undo, label: 'Undo (Ctrl+Z)', secondary: true, onClick: () => doUndo() });
+  undoBtn.setAttribute('aria-keyshortcuts', 'Control+Z');
   const redoBtn = iconButton({ icon: icons.undo, flip: true, label: 'Redo (Ctrl+Y)', secondary: true, onClick: () => doRedo() });
+  redoBtn.setAttribute('aria-keyshortcuts', 'Control+Y');
   const hint = el('p', { class: 'action-hint' });
   const verifyBtn = el('button', { type: 'button', class: 'btn verify', 'aria-label': 'Verify: hold to see the original image' });
   verifyBtn.append(icon(icons.compare), 'Verify');
@@ -295,6 +328,30 @@ export const translationScreen: Screen = (root) => {
     reference.classList.toggle('in-panel', wide);
   }
 
+  /** Labels and tab stop of the character buttons; focus is kept (buttons are updated in place, never recreated). */
+  function syncChars(): void {
+    edit.detections.forEach((d, i) => {
+      const b = charButtons.get(i)!;
+      b.setAttribute('aria-label', characterLabel(d));
+      b.setAttribute('aria-pressed', String(i === edit.selectedIndex));
+      b.tabIndex = i === activeChar ? 0 : -1;
+    });
+  }
+
+  /** Focusing a character inside a zoomed image must not scroll the clipped viewer: pan the view instead. */
+  function revealChar(i: number): void {
+    viewer.scrollLeft = 0;
+    viewer.scrollTop = 0;
+    const b = absoluteBox(edit.detections[i]!, imgW, imgH);
+    const k = geo.stageW / imgW;
+    const cx = geo.ox + view.tx + view.scale * ((b.left + b.right) / 2) * k;
+    const cy = geo.oy + view.ty + view.scale * ((b.top + b.bottom) / 2) * k;
+    const margin = 24;
+    if (cx < margin || cx > geo.viewW - margin || cy < margin || cy > geo.viewH - margin) {
+      setView({ ...view, tx: view.tx + geo.viewW / 2 - cx, ty: view.ty + geo.viewH / 2 - cy });
+    }
+  }
+
   function updateSelection(): void {
     const i = edit.selectedIndex;
     if (i === null) {
@@ -349,6 +406,7 @@ export const translationScreen: Screen = (root) => {
     hint.textContent = edit.selectedIndex === null ? 'Tap a character to correct it' : 'Choose the right letter below';
     const sel = edit.selectedIndex === null ? null : labelOf(edit.detections[edit.selectedIndex]!);
     updateReference(reference, sel);
+    syncChars();
     syncReference();
     updateSelection();
   }
@@ -367,7 +425,10 @@ export const translationScreen: Screen = (root) => {
   }
 
   function onPick(label: string): void {
+    const was = edit.selectedIndex;
     apply(reclassify(edit, classLabels.indexOf(label)));
+    live.textContent = `Changed to ${spokenLabel(label)}`;
+    if (was !== null) charButtons.get(was)?.focus({ preventScroll: true }); // back to the character, ready for the next one
     const edited = edit.detections;
     dismissEditToast?.();
     dismissEditToast = showToast('Character changed', {
@@ -381,11 +442,13 @@ export const translationScreen: Screen = (root) => {
     if (!canUndo(edit)) return;
     dismissEditToast?.();
     apply(undoLast(edit));
+    live.textContent = 'Undone';
   }
   function doRedo(): void {
     if (!canRedo(edit)) return;
     dismissEditToast?.();
     apply(redoLast(edit));
+    live.textContent = 'Redone';
   }
 
   async function copy(): Promise<void> {
@@ -440,9 +503,14 @@ export const translationScreen: Screen = (root) => {
   const typing = (t: EventTarget | null) =>
     t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
+  /** True when a keyboard-focused button/link has the target: there Space must keep its normal meaning. */
+  const keyboardFocusOnControl = (t: EventTarget | null) =>
+    t instanceof HTMLElement && t !== document.body && /^(BUTTON|A|SUMMARY)$/.test(t.tagName) && t.matches(':focus-visible');
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (typing(e.target)) return;
     if (e.code === 'Space') {
+      if (keyboardFocusOnControl(e.target)) return; // keyboard users activate the focused button with Space
       e.preventDefault(); // also stops the focused button from being "clicked" on keyup
       if (!e.repeat) {
         holdSpace = true;
@@ -469,7 +537,7 @@ export const translationScreen: Screen = (root) => {
     }
   };
   const onKeyUp = (e: KeyboardEvent) => {
-    if (e.code !== 'Space' || typing(e.target)) return;
+    if (e.code !== 'Space' || typing(e.target) || (keyboardFocusOnControl(e.target) && !holdSpace)) return;
     e.preventDefault();
     holdSpace = false;
     syncHold();

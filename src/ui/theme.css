@@ -325,3 +325,9 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 20px; background: v
 .menu[hidden] { display: none; }
 .menu-item { padding: 12px 16px; background: none; border: 0; color: var(--cream); text-align: left; cursor: pointer; font: 500 14px var(--font-body); letter-spacing: 1px; text-transform: uppercase; }
 .menu-item:hover, .menu-item:focus-visible { background: var(--steel); }
+
+/* ---------- Per-character accessible layer ---------- */
+
+.chars { position: absolute; inset: 0; pointer-events: none; }
+.char { position: absolute; padding: 0; margin: 0; background: transparent; border: 0; pointer-events: none; }
+.char:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }

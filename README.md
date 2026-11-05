@@ -28,7 +28,7 @@ When the model file in this repo is replaced, note which version or commit of `k
 
 ## Status
 
-The core logic, the in-browser detector and the app shell + Home screen (`src/ui/`, brutalist theme, image input by file, paste, drag and drop and camera, hash routing) the Prepare screen (manual rotation, model loading state, detection, errors) and the translation view (overlay, zoom, tap-to-correct, undo/redo, hold-to-verify, transcription, quality counters, APPROVED stamp) are done. Save as PNG and RECENT (last 20, in IndexedDB, with corrections; reopening skips detection) are done. Accessibility per character and offline support are still to build.
+The core logic, the in-browser detector and the app shell + Home screen (`src/ui/`, brutalist theme, image input by file, paste, drag and drop and camera, hash routing) the Prepare screen (manual rotation, model loading state, detection, errors) and the translation view (overlay, zoom, tap-to-correct, undo/redo, hold-to-verify, transcription, quality counters, APPROVED stamp) are done. Save as PNG and RECENT (last 20, in IndexedDB, with corrections; reopening skips detection) are done. The overlay is a canvas, so each character also has a real button (reading order, roving tab stop, arrow keys, spoken label with confidence). Offline support and deployment are still to build.
 
 - **Core** (`src/core/`): TypeScript port, free of browser dependencies, of the Flutter version's logic: `yolo.ts`
   (letterbox, decoding, NMS), `grouping.ts` (lines and words, `kLine = 0.6`, `kWord = 0.10`), `transcription.ts`

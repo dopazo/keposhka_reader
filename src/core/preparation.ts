@@ -1,3 +1,4 @@
+import { cropWindow, fullCrop, isFullCrop, type CropRect } from './crop';
 import { letterboxFill } from './yolo';
 
 /** Longest side of the working copy. Same value as the Flutter version (`image_preparation.dart`). */
@@ -98,22 +99,28 @@ export function downscaleToMax(src: DecodedImage, maxSide: number): DecodedImage
  * Rotates `src` by `angleDegrees` (positive = clockwise on screen). The canvas grows to contain the rotated image and
  * what falls outside is filled with gray `letterboxFill`, which the model already sees as neutral background.
  */
-export function rotateRgba(src: DecodedImage, angleDegrees: number): WorkingImage {
+export function rotateRgba(
+  src: DecodedImage,
+  angleDegrees: number,
+  window?: { x: number; y: number; w: number; h: number },
+): WorkingImage {
   const t = (angleDegrees * Math.PI) / 180;
   const cosT = Math.cos(t);
   const sinT = Math.sin(t);
   const { width: sw, height: sh, rgba: s } = src;
   const [dw, dh] = rotatedExtent(sw, sh, angleDegrees);
-  const out = new Uint8ClampedArray(dw * dh * 4);
+  // Only the pixels of the window (a crop of the rotated canvas) are computed; without one, the whole canvas.
+  const win = window ?? { x: 0, y: 0, w: dw, h: dh };
+  const out = new Uint8ClampedArray(win.w * win.h * 4);
 
   const cxS = sw / 2;
   const cyS = sh / 2;
   const cxD = dw / 2;
   const cyD = dh / 2;
   let o = 0;
-  for (let y = 0; y < dh; y++) {
+  for (let y = win.y; y < win.y + win.h; y++) {
     const dy = y + 0.5 - cyD;
-    for (let x = 0; x < dw; x++) {
+    for (let x = win.x; x < win.x + win.w; x++) {
       const dx = x + 0.5 - cxD;
       // Inverse rotation (y axis down): source = R(-t) * destination.
       const fx = dx * cosT + dy * sinT + cxS - 0.5;
@@ -152,7 +159,17 @@ export function rotateRgba(src: DecodedImage, angleDegrees: number): WorkingImag
       o += 4;
     }
   }
-  return { rgba: out, width: dw, height: dh };
+  return { rgba: out, width: win.w, height: win.h };
+}
+
+/** Copies a rectangle out of an image. */
+export function cropRgba(src: DecodedImage, win: { x: number; y: number; w: number; h: number }): WorkingImage {
+  const out = new Uint8ClampedArray(win.w * win.h * 4);
+  for (let y = 0; y < win.h; y++) {
+    const from = ((win.y + y) * src.width + win.x) * 4;
+    out.set(src.rgba.subarray(from, from + win.w * 4), y * win.w * 4);
+  }
+  return { rgba: out, width: win.w, height: win.h };
 }
 
 /**
@@ -160,13 +177,21 @@ export function rotateRgba(src: DecodedImage, angleDegrees: number): WorkingImag
  * result has its longest side <= `maxWorkingSide` (rotating first at 45 degrees would create a canvas up to 41% bigger
  * only to shrink it again), then rotate, then shrink again if rounding left it 1 px over.
  */
-export function prepareWorkingImage(decoded: DecodedImage, angleDegrees = 0): DecodedImage {
-  if (angleDegrees % 360 === 0) return downscaleToMax(decoded, maxWorkingSide);
-  const [rw, rh] = rotatedExtent(decoded.width, decoded.height, angleDegrees);
-  const r = maxWorkingSide / Math.max(rw, rh);
+export function prepareWorkingImage(decoded: DecodedImage, angleDegrees = 0, crop: CropRect | null = null): DecodedImage {
+  const noRotation = angleDegrees % 360 === 0;
+  const full = isFullCrop(crop);
+  if (noRotation && full) return downscaleToMax(decoded, maxWorkingSide);
+  const c = full ? fullCrop : crop!;
+  // The crop is a fraction of the rotated canvas. It is cut at full resolution, so the 4096 cap applies to the crop
+  // (a small piece of a big photo keeps its detail); the scale is chosen so that the crop itself fits.
+  const [rw, rh] = noRotation ? [decoded.width, decoded.height] : rotatedExtent(decoded.width, decoded.height, angleDegrees);
+  const r = maxWorkingSide / Math.max(c.w * rw, c.h * rh);
   const work =
     r >= 1
       ? decoded
       : resizeBilinearRgba(decoded, Math.max(1, Math.floor(decoded.width * r)), Math.max(1, Math.floor(decoded.height * r)));
-  return downscaleToMax(rotateRgba(work, angleDegrees), maxWorkingSide);
+  if (noRotation) return downscaleToMax(cropRgba(work, cropWindow(c, work.width, work.height)), maxWorkingSide);
+  const [dw, dh] = rotatedExtent(work.width, work.height, angleDegrees);
+  const window = full ? undefined : cropWindow(c, dw, dh);
+  return downscaleToMax(rotateRgba(work, angleDegrees, window), maxWorkingSide);
 }

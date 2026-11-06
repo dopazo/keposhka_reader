@@ -1,3 +1,4 @@
+import type { CropRect } from '../core/crop';
 import type { Detection } from '../core/types';
 import type { Accelerator, WorkerRequest, WorkerResponse } from './protocol';
 
@@ -54,10 +55,11 @@ export class Detector {
   }
 
   /** `angleDegrees`: manual rotation, positive = clockwise; applied after downscaling (see `prepareWorkingImage`). */
-  async detect(image: Blob, angleDegrees = 0): Promise<DetectionResult> {
+  /** `crop`: fraction of the rotated canvas to keep (see `CropRect`); null for the whole image. */
+  async detect(image: Blob, angleDegrees = 0, crop: CropRect | null = null): Promise<DetectionResult> {
     if (!this.ready) throw new DetectorError('Call load() before detect()');
     await this.ready;
-    const r = (await this.send({ type: 'detect', image, angleDegrees })) as Extract<WorkerResponse, { type: 'detected' }>;
+    const r = (await this.send({ type: 'detect', image, angleDegrees, crop })) as Extract<WorkerResponse, { type: 'detected' }>;
     const pixels = new ImageData(new Uint8ClampedArray(r.rgba), r.width, r.height);
     return { detections: r.detections, width: r.width, height: r.height, image: pixels, ms: r.ms, accelerator: r.accelerator };
   }

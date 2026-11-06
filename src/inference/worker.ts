@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { loadAndCompile, loadLiteRt, Tensor, type CompiledModel } from '@litertjs/core';
+import type { CropRect } from '../core/crop';
 import { prepareWorkingImage } from '../core/preparation';
 import { decodeYoloOutput, letterboxInto, modelInputSize } from '../core/yolo';
 import type { Detection } from '../core/types';
@@ -51,7 +52,7 @@ interface DetectOutput {
   ms: number;
 }
 
-async function detect(blob: Blob, angleDegrees: number): Promise<DetectOutput> {
+async function detect(blob: Blob, angleDegrees: number, crop: CropRect | null): Promise<DetectOutput> {
   if (!model) throw new Error('The model is not loaded');
   const t0 = performance.now();
   // `from-image` applies the EXIF orientation, like the native codec of the Flutter version.
@@ -64,6 +65,7 @@ async function detect(blob: Blob, angleDegrees: number): Promise<DetectOutput> {
   const { rgba: data, width, height } = prepareWorkingImage(
     { rgba: decoded.data, width: decoded.width, height: decoded.height },
     angleDegrees,
+    crop,
   );
 
   const lb = letterboxInto(data, width, height, input);
@@ -91,7 +93,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
       const acc = await load(req.wasmDir, req.modelUrl, req.accelerators);
       reply({ id: req.id, type: 'loaded', accelerator: acc });
     } else {
-      const out = await detect(req.image, req.angleDegrees);
+      const out = await detect(req.image, req.angleDegrees, req.crop);
       // The pixel buffer is transferred, not copied (up to 67 MB).
       (self as DedicatedWorkerGlobalScope).postMessage(
         { id: req.id, type: 'detected', ...out, accelerator: accelerator! } satisfies WorkerResponse,

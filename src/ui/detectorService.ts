@@ -1,3 +1,4 @@
+import type { CropRect } from '../core/crop';
 import { Detector, DetectorError, type DetectionResult } from '../inference/detector';
 
 let detector: Detector | null = null;
@@ -29,9 +30,9 @@ export async function ensureDetectorReady(): Promise<void> {
   }
 }
 
-export async function runDetection(image: Blob, angleDegrees: number): Promise<DetectionResult> {
+export async function runDetection(image: Blob, angleDegrees: number, crop: CropRect | null): Promise<DetectionResult> {
   await ensureDetectorReady();
-  return detector!.detect(image, angleDegrees);
+  return detector!.detect(image, angleDegrees, crop);
 }
 
 /** A message for the user; the worker's own text is kept as technical detail. */

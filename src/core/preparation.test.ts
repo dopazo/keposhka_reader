@@ -4,6 +4,7 @@ import {
   downscaleToMax,
   maxWorkingSide,
   normalizeAngle,
+  cropRgba,
   prepareWorkingImage,
   rotatedExtent,
   rotateRgba,
@@ -86,5 +87,48 @@ describe('downscaleToMax / prepareWorkingImage', () => {
     const r = prepareWorkingImage(big, 45);
     expect(Math.max(r.width, r.height)).toBeLessThanOrEqual(maxWorkingSide);
     expect(Math.max(r.width, r.height)).toBeGreaterThan(4090);
+  });
+});
+
+describe('crop', () => {
+  it('cropRgba copies the rectangle', () => {
+    // 4x3 image, pixel i has R = i; take x 1..2, y 1..2 -> [5 6 / 9 10]
+    const r = cropRgba(indexed(4, 3), { x: 1, y: 1, w: 2, h: 2 });
+    expect([r.width, r.height]).toEqual([2, 2]);
+    expect(red(r)).toEqual([5, 6, 9, 10]);
+  });
+
+  it('a full crop gives exactly the same result as no crop', () => {
+    const img = indexed(7, 5);
+    const full = { x: 0, y: 0, w: 1, h: 1 };
+    for (const angle of [0, 90, 15]) {
+      const a = prepareWorkingImage(img, angle);
+      const b = prepareWorkingImage(img, angle, full);
+      expect([b.width, b.height]).toEqual([a.width, a.height]);
+      expect(Array.from(b.rgba)).toEqual(Array.from(a.rgba));
+    }
+  });
+
+  it('crops without rotation', () => {
+    const r = prepareWorkingImage(indexed(4, 4), 0, { x: 0.5, y: 0.5, w: 0.5, h: 0.5 });
+    expect(red(r)).toEqual([10, 11, 14, 15]);
+  });
+
+  it('crops the rotated canvas: the window equals the same area of the full rotation', () => {
+    const img = indexed(6, 4);
+    const full = rotateRgba(img, 90); // 4x6
+    const crop = prepareWorkingImage(img, 90, { x: 0.25, y: 0.5, w: 0.5, h: 0.5 });
+    expect([crop.width, crop.height]).toEqual([2, 3]);
+    const expected: number[] = [];
+    for (let y = 3; y < 6; y++) for (let x = 1; x < 3; x++) expected.push(full.rgba[(y * full.width + x) * 4]!);
+    expect(red(crop)).toEqual(expected);
+  });
+
+  it('keeps the detail of a small crop of a big image (the 4096 cap applies to the crop)', () => {
+    const big = { rgba: new Uint8ClampedArray(6000 * 4000 * 4), width: 6000, height: 4000 };
+    const r = prepareWorkingImage(big, 0, { x: 0.5, y: 0.5, w: 0.5, h: 0.5 });
+    expect([r.width, r.height]).toEqual([3000, 2000]); // full resolution, not downscaled with the rest
+    const whole = prepareWorkingImage(big, 0);
+    expect(whole.width).toBe(4096);
   });
 });

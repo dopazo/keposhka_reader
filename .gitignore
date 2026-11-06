@@ -5,3 +5,4 @@ dist/
 .env*
 public/wasm/
 CLAUDE.local.md
+.claude/

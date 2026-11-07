@@ -67,8 +67,7 @@ reloading by itself. The service worker is only registered in production builds.
 
 `.github/workflows/deploy.yml` tests, builds and publishes `dist/` on every push to `main`. Once the repository exists:
 Settings, Pages, Source: "GitHub Actions". Vite's `base` is `./`, so the same build works at
-`https://<user>.github.io/<repo>/` or on a custom domain without configuration (hash routing, relative URLs). The support link
-in the footer is set in `src/config.ts` (`buyMeACoffeeUrl`, hidden while `null`).
+`https://<user>.github.io/<repo>/` or on a custom domain without configuration (hash routing, relative URLs).
 
 ## Plan
 

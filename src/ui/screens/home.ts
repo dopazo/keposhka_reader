@@ -1,4 +1,4 @@
-import { supportUrl } from '../../config';
+import { buildId, supportUrl } from '../../config';
 import { brutalButton, header, referenceList } from '../components';
 import { preloadDetector } from '../detectorService';
 import { el, icon, icons } from '../dom';
@@ -129,6 +129,7 @@ export const homeScreen: Screen = (root) => {
       'footer',
       { class: 'site-footer' },
       el('span', {}, 'Unofficial fan project · Images never leave your device · Works offline after the first read'),
+      el('span', {}, `Version ${buildId}`),
       supportUrl
         ? el('a', { href: supportUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Support this project')
         : null,

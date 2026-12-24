@@ -10,6 +10,9 @@ export function registerServiceWorker(): void {
     navigator.serviceWorker
       .register('./sw.js')
       .then((reg) => {
+        // A version that was already waiting when the app was opened is applied now: nothing is in progress yet, and the
+        // toast that offered it is long gone.
+        if (reg.waiting && navigator.serviceWorker.controller) reg.waiting.postMessage('SKIP_WAITING');
         reg.addEventListener('updatefound', () => {
           const next = reg.installing;
           next?.addEventListener('statechange', () => {

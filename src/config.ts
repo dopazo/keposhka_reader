@@ -3,3 +3,7 @@
  * request is made to it: it is a plain link the user may click).
  */
 export const supportUrl: string | null = null;
+
+/** Commit this build comes from (set in vite.config.ts). */
+declare const __BUILD__: string;
+export const buildId = __BUILD__;

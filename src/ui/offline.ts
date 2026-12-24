@@ -30,8 +30,15 @@ export function registerServiceWorker(): void {
   });
 
   // The new worker took control (after SKIP_WAITING): load its files.
+  // On the first visit the worker also takes control, but the page already runs those files: reloading there would
+  // throw away the picture the user just chose.
+  let controlled = !!navigator.serviceWorker.controller;
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
     if (reloading || !navigator.serviceWorker.controller) return;
     reloading = true;
     location.reload();

@@ -215,3 +215,19 @@ export function nonMaxSuppression(boxes: Float64Array, scores: number[], iouThre
   }
   return keep;
 }
+
+/** Far above any real picture (a dense one has a few hundred characters). */
+const maxPlausibleDetections = 1000;
+
+/**
+ * True when a result cannot come from a correct inference. Some phone GPUs compute the model wrong without raising any
+ * error: the observed case was thousands of "0" in a regular grid over a photo of a wall.
+ */
+export function looksBroken(output: Float32Array, detections: readonly Detection[]): boolean {
+  if (output.some((v) => !Number.isFinite(v))) return true;
+  if (detections.length > maxPlausibleDetections) return true;
+  if (detections.length <= 100) return false;
+  const perClass = new Map<number, number>();
+  for (const d of detections) perClass.set(d.cls, (perClass.get(d.cls) ?? 0) + 1);
+  return Math.max(...perClass.values()) > detections.length * 0.9;
+}

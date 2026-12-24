@@ -5,8 +5,7 @@ import {
   letterboxInto,
   modelInputSize,
   modelNumCandidates,
-  nonMaxSuppression,
-} from './yolo';
+  nonMaxSuppression, looksBroken } from './yolo';
 
 const N = modelNumCandidates;
 const C = 70;
@@ -84,5 +83,21 @@ describe('decodeYoloOutput', () => {
 
   it('output of the wrong size throws', () => {
     expect(() => decodeYoloOutput(new Float32Array(10), letterboxInfo(10, 10), 10, 10)).toThrow();
+  });
+});
+
+describe('looksBroken', () => {
+  const output = new Float32Array(8);
+  const many = (n: number, cls: (i: number) => number) =>
+    Array.from({ length: n }, (_, i) => ({ box: [0, 0, 1, 1] as [number, number, number, number], cls: cls(i), conf: 0.6 }));
+
+  it('accepts a dense but varied result', () => {
+    expect(looksBroken(output, many(600, (i) => i % 30))).toBe(false);
+    expect(looksBroken(output, [])).toBe(false);
+  });
+  it('rejects impossible counts, a single repeated class and non-finite values', () => {
+    expect(looksBroken(output, many(2923, (i) => i % 30))).toBe(true);
+    expect(looksBroken(output, many(300, () => 0))).toBe(true);
+    expect(looksBroken(new Float32Array([0, NaN]), [])).toBe(true);
   });
 });

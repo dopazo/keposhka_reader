@@ -2,7 +2,7 @@
 import { loadAndCompile, loadLiteRt, Tensor, type CompiledModel } from '@litertjs/core';
 import type { CropRect } from '../core/crop';
 import { prepareWorkingImage } from '../core/preparation';
-import { decodeYoloOutput, letterboxInto, modelInputSize } from '../core/yolo';
+import { decodeYoloOutput, letterboxInto, looksBroken, modelInputSize } from '../core/yolo';
 import type { Detection } from '../core/types';
 import type { Accelerator, WorkerRequest, WorkerResponse } from './protocol';
 
@@ -21,6 +21,7 @@ import type { Accelerator, WorkerRequest, WorkerResponse } from './protocol';
 
 let model: CompiledModel | null = null;
 let accelerator: Accelerator | null = null;
+let modelSource = '';
 const input = new Float32Array(modelInputSize * modelInputSize * 3);
 
 async function load(wasmDir: string, modelUrl: string, preferred: Accelerator[]): Promise<Accelerator> {
@@ -36,6 +37,7 @@ async function load(wasmDir: string, modelUrl: string, preferred: Accelerator[])
     try {
       model = await loadAndCompile(modelUrl, { accelerator: acc });
       accelerator = acc;
+      modelSource = modelUrl;
       return acc;
     } catch (e) {
       lastError = e;
@@ -69,10 +71,28 @@ async function detect(blob: Blob, angleDegrees: number, crop: CropRect | null): 
   );
 
   const lb = letterboxInto(data, width, height, input);
+  let raw = await infer();
+  let detections = decodeYoloOutput(raw, lb, width, height);
+  if (accelerator === 'webgpu' && looksBroken(raw, detections)) {
+    // This GPU cannot be trusted: repeat on the CPU and stay there.
+    console.warn('The GPU result is not plausible; switching to the CPU');
+    const cpuModel = await loadAndCompile(modelSource, { accelerator: 'wasm' });
+    model.delete();
+    model = cpuModel;
+    accelerator = 'wasm';
+    raw = await infer();
+    detections = decodeYoloOutput(raw, lb, width, height);
+  }
+
+  return { detections, width, height, rgba: data.buffer as ArrayBuffer, ms: performance.now() - t0 };
+}
+
+/** Runs the loaded model on `input` and returns a copy of its raw output. */
+async function infer(): Promise<Float32Array> {
   const tensor = new Tensor(input, [1, modelInputSize, modelInputSize, 3]);
   let outputs;
   try {
-    outputs = await model.run(tensor);
+    outputs = await model!.run(tensor);
   } finally {
     tensor.delete();
   }
@@ -81,8 +101,7 @@ async function detect(blob: Blob, angleDegrees: number, crop: CropRect | null): 
   const raw = new Float32Array(cpuOut.toTypedArray() as Float32Array);
   cpuOut.delete();
   for (const t of outputs) if (t !== outputs[0]) t.delete();
-
-  return { detections: decodeYoloOutput(raw, lb, width, height), width, height, rgba: data.buffer as ArrayBuffer, ms: performance.now() - t0 };
+  return raw;
 }
 
 self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {

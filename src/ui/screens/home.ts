@@ -121,7 +121,7 @@ export const homeScreen: Screen = (root) => {
     el(
       'footer',
       { class: 'site-footer' },
-      el('span', {}, 'Unofficial fan project · Images never leave your device · Works offline'),
+      el('span', {}, 'Unofficial fan project · Images never leave your device · Works offline after the first read'),
       supportUrl
         ? el('a', { href: supportUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Support this project')
         : null,

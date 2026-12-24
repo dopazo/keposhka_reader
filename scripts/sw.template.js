@@ -4,13 +4,34 @@ const VERSION = '__VERSION__';
 const PRECACHE = __PRECACHE__; // paths relative to the SW scope (the folder the site is served from)
 const CACHE = `keposhka-${VERSION}`;
 
-// Large files used only by some browsers are cached the first time they are requested (cache-first afterwards).
+// Large files are cached the first time they are requested (cache-first afterwards).
 const RUNTIME_CACHED = /\/(wasm|models)\//;
 
 self.addEventListener('install', (event) => {
   // addAll fails as a whole if any file fails, so a half-cached version is never activated.
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE.map((p) => new URL(p, self.registration.scope).href))));
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(PRECACHE.map((p) => new URL(p, self.registration.scope).href));
+      await carryOver(cache);
+    })(),
+  );
 });
+
+/**
+ * An update must not take offline reading away: the large files an older version had already downloaded are brought
+ * into the new cache. `no-cache` revalidates with the server, so an unchanged file is not downloaded again.
+ */
+async function carryOver(cache) {
+  const urls = new Set();
+  for (const key of await caches.keys()) {
+    if (!key.startsWith('keposhka-') || key === CACHE) continue;
+    for (const req of await (await caches.open(key)).keys()) {
+      if (RUNTIME_CACHED.test(new URL(req.url).pathname)) urls.add(req.url);
+    }
+  }
+  await Promise.all([...urls].map((url) => cache.add(new Request(url, { cache: 'no-cache' }))));
+}
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(

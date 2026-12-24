@@ -176,7 +176,7 @@ export const prepareScreen: Screen = (root) => {
       navigate('translation');
       return;
     }
-    showBusy('Loading model', 'First time only: about 18 MB, then it works offline');
+    showBusy('Loading model', 'First time only: about 23 MB, then it works offline');
     try {
       await ensureDetectorReady();
       if (!alive) return;

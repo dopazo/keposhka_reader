@@ -26,6 +26,11 @@ The app uses `keposhka_detector.tflite` (FP16, ~18.5 MB) exported from
 
 When the model file in this repo is replaced, note which version or commit of `keposhka_detector_model` it comes from.
 
+Current file: run `final_v2` of `keposhka_detector_model` (YOLO11s, 88 images, trained and exported 2026-12-24; the
+training data was not committed yet). `test/golden/` was regenerated with it, but the parity figures below are from the
+previous model. With this one `/parity.html` reports a failure on both backends: one low-confidence box of `rule_79.png`
+is missing, and `rule_21.png` confidences differ from the reference by up to 0.16.
+
 ## Status
 
 The core logic, the in-browser detector and the app shell + Home screen (`src/ui/`, brutalist theme, image input by file, paste, drag and drop and camera, hash routing) the Prepare screen (manual rotation, crop to the part with text, model loading state, detection, errors) and the translation view (overlay, zoom, tap-to-correct, undo/redo, hold-to-verify, transcription, quality counters, APPROVED stamp) are done. Save as PNG and RECENT (last 20, in IndexedDB, with corrections; reopening skips detection) are done. The overlay is a canvas, so each character also has a real button (reading order, roving tab stop, arrow keys, spoken label with confidence). Offline support (service worker) and a GitHub Pages workflow are in place but not published yet: there is no remote.

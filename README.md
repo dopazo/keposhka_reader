@@ -80,3 +80,11 @@ Settings, Pages, Source: "GitHub Actions". Vite's `base` is `./`, so the same bu
 2. ~~Detector in a Web Worker with in-browser parity.~~ Done.
 3. ~~App UI: Home, Prepare, translation view, PNG export, RECENT, accessibility.~~ Done.
 4. ~~Offline service worker and Pages workflow.~~ Prepared; publish when the repository exists.
+
+## Licence
+
+The code and the detection model are released under the [GNU AGPL-3.0](LICENSE). The model is trained with
+[Ultralytics YOLO11](https://github.com/ultralytics/ultralytics), which is distributed under the same licence.
+
+The fonts in `public/fonts/` are not covered by it: each keeps its own terms, listed in
+[public/fonts/LICENSES.md](public/fonts/LICENSES.md).

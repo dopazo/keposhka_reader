@@ -4,7 +4,7 @@ import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
 /** Files that are not worth downloading on the first visit: other LiteRT variants are cached when first requested. */
-const skip = [/\.map$/, /(^|\/)sw\.js$/, /LICENSES\.md$/, /litert_wasm_(compat|threaded|jspi)_internal/];
+const skip = [/\.map$/, /(^|\/)sw\.js$/, /LICENSES\.md$/, /(^|\/)og\.png$/, /litert_wasm_(compat|threaded|jspi)_internal/];
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

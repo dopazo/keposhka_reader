@@ -1,5 +1,6 @@
 import { supportUrl } from '../../config';
 import { brutalButton, header, referenceList } from '../components';
+import { preloadDetector } from '../detectorService';
 import { el, icon, icons } from '../dom';
 import { bindGlobalImageInput, createFilePicker, pasteFromClipboardApi, type ImageHandler } from '../input';
 import { navigate, type Screen } from '../router';
@@ -18,17 +19,23 @@ export const homeScreen: Screen = (root) => {
   const filePicker = createFilePicker(onImage, false);
   const cameraPicker = createFilePicker(onImage, true);
 
+  // Choosing a picture is a strong sign it will be read: the model starts downloading now, not on the next screen.
+  const choose = (open: () => void) => {
+    preloadDetector();
+    open();
+  };
+
   const actions = el(
     'div',
     { class: 'actions' },
-    brutalButton({ text: 'Take photo', icon: icons.camera, className: 'touch-only', onClick: cameraPicker.open }),
-    brutalButton({ text: 'Open image', icon: icons.folder, secondary: true, onClick: filePicker.open }),
+    brutalButton({ text: 'Take photo', icon: icons.camera, className: 'touch-only', onClick: () => choose(cameraPicker.open) }),
+    brutalButton({ text: 'Open image', icon: icons.folder, secondary: true, onClick: () => choose(filePicker.open) }),
     brutalButton({
       text: 'Paste image',
       icon: icons.paste,
       secondary: true,
       className: 'desktop-only',
-      onClick: () => void pasteFromClipboardApi(onImage),
+      onClick: () => choose(() => void pasteFromClipboardApi(onImage)),
     }),
     el('p', { class: 'hint desktop-only' }, 'Or drop an image onto the page · Ctrl+V pastes'),
   );
@@ -131,7 +138,7 @@ export const homeScreen: Screen = (root) => {
     overlay,
   );
 
-  const unbind = bindGlobalImageInput(onImage, overlay);
+  const unbind = bindGlobalImageInput(onImage, overlay, preloadDetector);
   return () => {
     alive = false;
     unbind();

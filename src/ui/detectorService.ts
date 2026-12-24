@@ -9,7 +9,13 @@ function create(): Detector {
   const base = import.meta.env.BASE_URL;
   // Remember the in-flight load so a second caller waits for it instead of starting another.
   loading = d.load({ wasmDir: `${base}wasm/`, modelUrl: `${base}models/keposhka_detector.tflite` });
-  loading.catch(() => undefined); // surfaced by whoever awaits `ready()`
+  // Surfaced by whoever awaits `ensureDetectorReady`. Dropping the failed detector means an early download that failed
+  // (no connection yet) does not turn into an error on the next screen.
+  loading.catch(() => {
+    if (detector !== d) return;
+    d.dispose();
+    detector = null;
+  });
   return d;
 }
 

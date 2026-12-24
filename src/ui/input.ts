@@ -43,12 +43,16 @@ export async function pasteFromClipboardApi(onImage: ImageHandler): Promise<void
   }
 }
 
-/** Global paste and drag-and-drop listeners for the Home screen. Returns the cleanup function. */
-export function bindGlobalImageInput(onImage: ImageHandler, overlay: HTMLElement): () => void {
+/**
+ * Global paste and drag-and-drop listeners for the Home screen. `onIntent` runs as soon as a file is on its way (dragged
+ * over the page or pasted). Returns the cleanup function.
+ */
+export function bindGlobalImageInput(onImage: ImageHandler, overlay: HTMLElement, onIntent: () => void): () => void {
   const onPaste = (e: ClipboardEvent) => {
     const files = e.clipboardData?.files;
     if (!files?.length) return; // text paste: ignore
     e.preventDefault();
+    onIntent();
     handleFiles(Array.from(files), 'clipboard', onImage);
   };
 
@@ -57,6 +61,7 @@ export function bindGlobalImageInput(onImage: ImageHandler, overlay: HTMLElement
   const onEnter = (e: DragEvent) => {
     if (!hasFiles(e)) return;
     e.preventDefault();
+    onIntent();
     depth++;
     overlay.classList.add('active');
   };

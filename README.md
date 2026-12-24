@@ -33,7 +33,7 @@ is missing, and `rule_21.png` confidences differ from the reference by up to 0.1
 
 ## Status
 
-The core logic, the in-browser detector and the app shell + Home screen (`src/ui/`, brutalist theme, image input by file, paste, drag and drop and camera, hash routing) the Prepare screen (manual rotation, crop to the part with text, model loading state, detection, errors) and the translation view (overlay, zoom, tap-to-correct, undo/redo, hold-to-verify, transcription, quality counters, APPROVED stamp) are done. Save as PNG and RECENT (last 20, in IndexedDB, with corrections; reopening skips detection) are done. The overlay is a canvas, so each character also has a real button (reading order, roving tab stop, arrow keys, spoken label with confidence). Offline support (service worker) and a GitHub Pages workflow are in place but not published yet: there is no remote.
+The core logic, the in-browser detector and the app shell + Home screen (`src/ui/`, brutalist theme, image input by file, paste, drag and drop and camera, hash routing) the Prepare screen (manual rotation, crop to the part with text, model loading state, detection, errors) and the translation view (overlay, zoom, tap-to-correct, undo/redo, hold-to-verify, transcription, quality counters, APPROVED stamp) are done. Save as PNG and RECENT (last 20, in IndexedDB, with corrections; reopening skips detection) are done. The overlay is a canvas, so each character also has a real button (reading order, roving tab stop, arrow keys, spoken label with confidence). Offline support (service worker) and a GitHub Pages workflow are live at <https://dopazo.github.io/keposhka_reader/>.
 
 - **Core** (`src/core/`): TypeScript port, free of browser dependencies, of the Flutter version's logic: `yolo.ts`
   (letterbox, decoding, NMS), `grouping.ts` (lines and words, `kLine = 0.6`, `kWord = 0.10`), `transcription.ts`
@@ -79,7 +79,7 @@ Settings, Pages, Source: "GitHub Actions". Vite's `base` is `./`, so the same bu
 1. ~~TypeScript core with tests against the goldens.~~ Done.
 2. ~~Detector in a Web Worker with in-browser parity.~~ Done.
 3. ~~App UI: Home, Prepare, translation view, PNG export, RECENT, accessibility.~~ Done.
-4. ~~Offline service worker and Pages workflow.~~ Prepared; publish when the repository exists.
+4. ~~Offline service worker and Pages workflow.~~ Published.
 
 ## Licence
 

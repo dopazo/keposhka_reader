@@ -8,7 +8,7 @@ Keposhka Reader is a static web app (TypeScript + Vite, no backend) that reads t
 
 Sibling repos (all under `../`): `keposhka_reader_flutter` (native Android/Windows version, currently still in the folder `keposhka_translator`; the source of the logic and goldens ported here), `keposhka-detector-model` (training and export of the model; GitHub: https://github.com/dopazo/keposhka_detector_model), `keposhka_labeling` (dataset labeling). Whenever the grouping algorithm, constants or model contract change, they must change in the Flutter version and in `tool/calibrate_grouping.py` too, and the goldens must be regenerated there.
 
-Status: core, inference worker, app shell and Home exist (`src/ui/`: plain TS + DOM, no framework; `route.ts`/`imageFile.ts` are pure and tested). Prepare, the translation view, PNG export and RECENT are done; per-character accessibility, offline (service worker) and the Pages workflow are done (not published: no remote yet) (see the plan in `README.md`).
+Status: core, inference worker, app shell and Home exist (`src/ui/`: plain TS + DOM, no framework; `route.ts`/`imageFile.ts` are pure and tested). Prepare, the translation view, PNG export and RECENT are done; per-character accessibility, offline (service worker) and the Pages workflow are done, published at https://dopazo.github.io/keposhka_reader/ (see the plan in `README.md`).
 
 ## Commands
 

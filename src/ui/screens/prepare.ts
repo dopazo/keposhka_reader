@@ -4,10 +4,14 @@ import { brutalButton, header, iconButton } from '../components';
 import { describeError, ensureDetectorReady, preloadDetector, runDetection } from '../detectorService';
 import { el, icons } from '../dom';
 import { navigate, type Screen } from '../router';
-import { getCurrentImage, setResult } from '../state';
+import { getCurrentImage, setResult, type TranslationResult } from '../state';
 
 const handles: CropHandle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const keyStep = 0.01; // arrow keys move/resize the crop by 1% of the canvas
+
+/** The latest detection, so that going back and pressing Detect again does not create a second RECENT entry. */
+let last: { blob: Blob; angle: number; crop: CropRect; result: TranslationResult } | null = null;
+const sameCrop = (a: CropRect, b: CropRect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 /**
  * Manual rotation and crop before detecting. The stage is the canvas the detector will receive (the rotated image's
@@ -22,6 +26,8 @@ export const prepareScreen: Screen = (root) => {
   }
   preloadDetector(); // the model loads while the user straightens and crops the image
 
+  // Coming back from the translation of this same picture: keep the angle and crop that were used.
+  const previous = last?.blob === image.blob ? last : null;
   let angle = 0;
   let crop: CropRect = fullCrop;
   let alive = true;
@@ -105,12 +111,14 @@ export const prepareScreen: Screen = (root) => {
     layout();
   };
   slider.addEventListener('input', () => setAngle(Number(slider.value)));
-  setAngle(0);
-  setCrop(fullCrop);
+  setAngle(previous?.angle ?? 0);
+  setCrop(previous?.crop ?? fullCrop);
 
   // ---- Controls and detection ----
 
   const controls = el('div', { class: 'controls' });
+  const resetRotation = el('button', { type: 'button', class: 'btn icon secondary', 'aria-label': '0°: reset rotation', title: 'Reset rotation' }, '0°');
+  resetRotation.addEventListener('click', () => setAngle(0));
   const showControls = () => {
     controls.replaceChildren(
       el(
@@ -121,7 +129,7 @@ export const prepareScreen: Screen = (root) => {
         el('span', { class: 'spacer' }),
         cropReset,
         iconButton({ icon: icons.rotateLeft, label: 'Rotate 90° counterclockwise', secondary: true, onClick: () => setAngle(angle - 90) }),
-        iconButton({ icon: icons.reset, label: 'Reset rotation', secondary: true, onClick: () => setAngle(0) }),
+        resetRotation,
         iconButton({ icon: icons.rotateLeft, flip: true, label: 'Rotate 90° clockwise', secondary: true, onClick: () => setAngle(angle + 90) }),
       ),
       slider,
@@ -162,6 +170,12 @@ export const prepareScreen: Screen = (root) => {
   async function detect(): Promise<void> {
     const run = angle;
     const area = isFullCrop(crop) ? null : { ...crop };
+    // Same picture, angle and crop: show that translation again, with its corrections, instead of saving a second one.
+    if (last && last.blob === image!.blob && last.angle === run && sameCrop(last.crop, crop)) {
+      setResult(last.result);
+      navigate('translation');
+      return;
+    }
     showBusy('Loading model', 'First time only: about 18 MB, then it works offline');
     try {
       await ensureDetectorReady();
@@ -169,12 +183,14 @@ export const prepareScreen: Screen = (root) => {
       showBusy('Reading', 'The first run compiles the GPU shaders and can take a few seconds');
       const r = await runDetection(image!.blob, run, area);
       if (!alive) return;
-      setResult({
+      const result: TranslationResult = {
         detections: r.detections,
         image: await createImageBitmap(r.image),
         timing: { ms: r.ms, accelerator: r.accelerator, angleDegrees: run },
         historyId: null,
-      });
+      };
+      last = { blob: image!.blob, angle: run, crop: area ?? fullCrop, result };
+      setResult(result);
       navigate('translation');
     } catch (e) {
       if (alive) showError(describeError(e));
@@ -185,7 +201,7 @@ export const prepareScreen: Screen = (root) => {
   root.append(
     el(
       'div',
-      { class: 'screen' },
+      { class: 'screen prepare' },
       header({ title: 'Prepare', subtitle: 'Straighten and crop before detecting', onBack: () => navigate('home') }),
       preview,
       controls,

@@ -40,7 +40,10 @@ export function brutalButton(opts: { text: string; icon?: string; secondary?: bo
  */
 export function referenceList(opts: { onSelect?: (label: string) => void } = {}): HTMLUListElement {
   const list = el('ul', { class: 'reference', 'aria-label': 'Keposhka character reference' });
+  let group = '';
   for (const label of allLabelsOrdered) {
+    const next = /^\d/.test(label) ? 'Numbers' : label[0] === label[0]!.toLowerCase() ? 'Lowercase' : 'Uppercase';
+    if (next !== group) list.append(el('li', { class: 'ref-group' }, (group = next)));
     const content = [
       el('span', { class: 'latin', 'aria-hidden': 'true' }, label),
       el('span', { class: 'glyph', 'aria-hidden': 'true' }, keposhkaChar(label)),

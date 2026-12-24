@@ -15,6 +15,7 @@
   --white: #fff;
   --cream: #f5f0e6;
   --steel: #2a2a2a;
+  --muted: #9a9a9a;
   --concrete: #1a1a1a;
   --conf-high: #9ccb64;
   --conf-mid: #e2b44a;
@@ -109,7 +110,9 @@ body::after {
 
 .logo { text-align: center; display: grid; gap: 8px; justify-items: center; padding-top: 24px; }
 .logo .title { font: clamp(30px, 10vw, 48px)/1 var(--font-keposhka); max-width: 100%; color: var(--cream); }
-.logo .subtitle { font: 500 14px/1 var(--font-body); letter-spacing: 4px; color: #6a6a6a; text-transform: uppercase; }
+.logo .subtitle { font: 500 14px/1 var(--font-body); letter-spacing: 4px; color: var(--muted); text-transform: uppercase; }
+.logo .tagline { margin: 4px 0 0; max-width: 34ch; font-size: 14px; line-height: 1.5; color: var(--cream); }
+.panel-actions { display: flex; flex-direction: column; gap: 24px; }
 .logo .rule { width: 200px; height: 2px; background: var(--red); }
 
 .actions { display: grid; gap: 16px; }
@@ -119,14 +122,14 @@ body::after {
 
 .section-title {
   display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
-  font: 500 14px/1 var(--font-body); letter-spacing: 2px; color: #6a6a6a; text-transform: uppercase;
+  font: 500 14px/1 var(--font-body); letter-spacing: 2px; color: var(--muted); text-transform: uppercase;
 }
 .section-title::before { content: ''; width: 4px; height: 16px; background: var(--red); }
 
 .recents-empty {
   height: 80px; display: grid; place-items: center;
   background: rgb(42 42 42 / 0.2); border: 1px solid var(--steel);
-  font: 10px var(--font-mono); color: #6a6a6a; text-transform: uppercase;
+  font: 10px var(--font-mono); color: var(--muted); text-transform: uppercase;
 }
 .recents-grid { display: flex; flex-wrap: wrap; gap: 12px; }
 
@@ -142,12 +145,15 @@ body::after {
   display: flex; gap: 4px; padding: 4px; overflow-x: auto; list-style: none; margin: 0;
 }
 .reference[hidden] { display: none; }
+.ref-group { display: none; flex-basis: 100%; padding: 8px 2px 2px; font: 10px var(--font-mono); letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
 .ref-cell {
   flex: none; width: 50px; height: 72px; display: grid; place-content: center; justify-items: center; gap: 2px;
   background: rgb(42 42 42 / 0.3); border: 1px solid var(--steel);
 }
 .ref-cell .latin { font: 500 11px/1 var(--font-body); letter-spacing: 0; color: var(--cream); }
 .ref-cell .glyph { font: 28px/1 var(--font-keposhka); color: var(--cream); }
+
+.ref-toggle svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
 
 .drop-overlay {
   position: fixed; inset: 0; z-index: 10; display: none; place-items: center;
@@ -161,7 +167,7 @@ body::after {
 
 .site-footer {
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  text-align: center; font: 10px/1.5 var(--font-mono); color: rgb(245 240 230 / 0.4); text-transform: uppercase;
+  text-align: center; font: 10px/1.5 var(--font-mono); color: rgb(245 240 230 / 0.6); text-transform: uppercase;
 }
 
 /* Two panels from 840px: actions on the left, recents and reference on the right. */
@@ -292,15 +298,17 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 20px; background: v
 
 .actions-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 2px solid var(--steel); }
 .actions-bar .btn.icon { width: 44px; height: 44px; }
-.action-hint { flex: 1; min-width: 0; margin: 0 4px; font: 10px/1.4 var(--font-mono); color: rgb(245 240 230 / 0.6); text-transform: uppercase; }
-.btn.verify { width: auto; padding: 12px 20px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.action-hint { margin: 0; padding: 8px 16px 0; border-top: 2px solid var(--steel); font: 10px/1.4 var(--font-mono); color: rgb(245 240 230 / 0.6); text-transform: uppercase; }
+.action-hint + .actions-bar { border-top: 0; padding-top: 8px; }
+.picker-head { display: none; }
+.btn.verify { width: auto; margin-left: auto; font-size: 15px; letter-spacing: 1px; white-space: nowrap; padding: 12px 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .btn.verify.active { background: var(--red-dark); transform: translate(4px, 4px); box-shadow: none; }
-@media (max-width: 480px) { .btn.verify { font-size: 0; gap: 0; padding: 12px 14px; } }
 
 .reference button.ref-cell { padding: 0; font: inherit; color: inherit; cursor: pointer; border: 2px solid var(--red); background: rgb(42 42 42 / 0.3); }
 .reference button.ref-cell:disabled { border: 1px solid var(--steel); cursor: default; }
 .reference button.ref-cell.selected { background: var(--red); border-color: var(--white); }
 .reference li { flex: none; }
+.reference li.ref-group { flex: 0 0 100%; }
 .translation .reference { border-top: 2px solid var(--steel); }
 
 @media (min-width: 840px) {
@@ -355,3 +363,44 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 20px; background: v
 .crop-handle.sw { left: 0; top: 100%; cursor: nesw-resize; }
 .crop-handle.w { left: 0; top: 50%; cursor: ew-resize; }
 .controls .hint { margin: 0; text-align: left; }
+
+/* ---------- Wide translation panel: the transcription gets its share of the height ---------- */
+
+@media (min-width: 840px) {
+  .reference .ref-group { display: block; }
+  .tr-body .transcription-box { flex: 1 1 0; min-height: 96px; max-height: none; }
+  .tr-body .transcription { max-height: none; align-self: stretch; }
+  .translation .reference { flex: 1.6 1 0; }
+}
+
+/* ---------- Short landscape screens (phones turned sideways) ---------- */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-header { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; }
+  .tr-body { flex-direction: row; }
+  .tr-body .side { width: 50%; max-width: 400px; flex: none; overflow-y: auto; border-left: 2px solid var(--steel); }
+  .side > * { flex: none; }
+  .tr-body .transcription-box { flex: none; min-height: 0; max-height: 88px; }
+  .tr-body .transcription { max-height: 72px; }
+  .translation .reference { flex: none; flex-wrap: nowrap; overflow-x: auto; }
+  .translation .reference .ref-group { display: none; }
+
+  .screen.prepare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 45%); grid-template-rows: auto minmax(0, 1fr); }
+  .prepare .app-header { grid-column: 1 / -1; }
+  .prepare .controls { grid-template-columns: minmax(0, 1fr); overflow-y: auto; align-content: start; border-top: 0; border-left: 2px solid var(--steel); }
+}
+
+/* ---------- Letter picker on small screens: a grid takes the panel while a character is selected ---------- */
+
+@media (max-width: 839px), (orientation: landscape) and (max-height: 500px) {
+  .translation.editing .side { flex: 0 0 48%; overflow: hidden; }
+  .translation.editing.translation .tr-body .side > :is(.quality, .transcription-box, .action-hint, .actions-bar) { display: none; }
+  .translation.editing .picker-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-top: 2px solid var(--steel); }
+  .picker-head span { flex: 1; font: 10px/1.4 var(--font-mono); text-transform: uppercase; }
+  .picker-head .btn { width: auto; padding: 8px 16px; font-size: 14px; }
+  .translation.editing .reference { flex: 1 1 0; min-height: 0; flex-wrap: wrap; align-content: flex-start; overflow-x: hidden; overflow-y: auto; }
+  .translation.editing .reference .ref-group { display: block; }
+  .translation.editing .reference li:not(.ref-group) { width: calc((100% - 24px) / 7); }
+  .translation.editing .reference button.ref-cell { width: 100%; height: 56px; }
+  .translation.editing .reference .glyph { font-size: 24px; }
+}

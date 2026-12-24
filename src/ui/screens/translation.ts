@@ -221,12 +221,18 @@ export const translationScreen: Screen = (root) => {
   const redoBtn = iconButton({ icon: icons.undo, flip: true, label: 'Redo (Ctrl+Y)', secondary: true, onClick: () => doRedo() });
   redoBtn.setAttribute('aria-keyshortcuts', 'Control+Y');
   const hint = el('p', { class: 'action-hint' });
-  const verifyBtn = el('button', { type: 'button', class: 'btn verify', 'aria-label': 'Verify: hold to see the original image' });
-  verifyBtn.append(icon(icons.compare), 'Verify');
-  const actions = el('div', { class: 'actions-bar' }, undoBtn, redoBtn, hint, verifyBtn);
+  const verifyBtn = el('button', { type: 'button', class: 'btn verify', title: 'Hold to see the picture without the translation' });
+  verifyBtn.append(icon(icons.compare), 'Hold: original');
+  const actions = el('div', { class: 'actions-bar' }, undoBtn, redoBtn, verifyBtn);
 
   const reference = referenceList({ onSelect: (label) => onPick(label) });
-  const side = el('div', { class: 'side' }, quality, transcriptionBox, actions, reference);
+  const pickerHead = el(
+    'div',
+    { class: 'picker-head' },
+    el('span', {}, 'Choose the right letter'),
+    brutalButton({ text: 'Done', secondary: true, onClick: () => apply(select(edit, null)) }),
+  );
+  const side = el('div', { class: 'side' }, quality, transcriptionBox, hint, actions, pickerHead, reference);
 
   const stampHost = el('div', { class: 'stamp-host', 'aria-hidden': 'true' });
   const badge = el('div', { class: 'original-badge', hidden: '' }, 'Original');
@@ -245,8 +251,7 @@ export const translationScreen: Screen = (root) => {
     syncReference();
   } });
 
-  root.append(
-    el(
+  const screen = el(
       'div',
       { class: 'screen translation' },
       header({
@@ -256,8 +261,8 @@ export const translationScreen: Screen = (root) => {
         extra: refToggle,
       }),
       el('div', { class: 'tr-body' }, imageArea, side),
-    ),
   );
+  root.append(screen);
 
   // ---- History (RECENT) and export ----
 
@@ -304,7 +309,7 @@ export const translationScreen: Screen = (root) => {
     item.addEventListener('click', () => void save(translated));
     menu.append(item);
   }
-  actions.insertBefore(el('div', { class: 'menu-anchor' }, saveBtn, menu), hint);
+  actions.insertBefore(el('div', { class: 'menu-anchor' }, saveBtn, menu), verifyBtn);
   const onDocPointer = (e: PointerEvent) => {
     if (!menu.hidden && !(e.target instanceof Node && menu.parentElement!.contains(e.target))) menu.hidden = true;
   };
@@ -403,7 +408,9 @@ export const translationScreen: Screen = (root) => {
   function updateControls(): void {
     undoBtn.disabled = !canUndo(edit);
     redoBtn.disabled = !canRedo(edit);
-    hint.textContent = edit.selectedIndex === null ? 'Tap a character to correct it' : 'Choose the right letter below';
+    const press = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
+    hint.textContent = edit.selectedIndex === null ? `${press} a character to correct it` : 'Choose the right letter below';
+    screen.classList.toggle('editing', edit.selectedIndex !== null);
     const sel = edit.selectedIndex === null ? null : labelOf(edit.detections[edit.selectedIndex]!);
     updateReference(reference, sel);
     syncChars();

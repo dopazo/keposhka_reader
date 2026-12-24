@@ -38,6 +38,7 @@ export const homeScreen: Screen = (root) => {
     { class: 'logo' },
     el('div', { class: 'title', 'aria-hidden': 'true' }, 'Keposhka'),
     el('div', { class: 'subtitle' }, 'Translation system'),
+    el('p', { class: 'tagline' }, 'Turns pictures of Keposhka writing into readable text, right on your device.'),
     el('div', { class: 'rule' }),
   );
 

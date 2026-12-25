@@ -1,3 +1,5 @@
+![Keposhka Reader: point it at Keposhka writing, read it in English letters](public/og.png)
+
 # Keposhka Reader
 
 Reads the fictional **Keposhka** alphabet from images, Google Lens style: a YOLO model detects every glyph, the Latin
@@ -6,13 +8,16 @@ server) meant to be hosted on GitHub Pages; inference runs in your browser, so i
 
 > Unofficial fan project.
 
+[![The Keposhka Reader home screen: open or paste an image, with the character reference](docs/screenshot.png)](https://dopazo.github.io/keposhka_reader/)
+
+![A finished reading: the Latin letters drawn over a photo of a concert screen, with the transcription](docs/reading.png)
+
 ## Related repositories
 
 | Repository | What it is |
 |---|---|
 | [keposhka_detector_model](https://github.com/dopazo/keposhka_detector_model) | Training and export of the detection model (source of the `.tflite`). |
-| `keposhka_reader_flutter` | Native version (Android and Windows) that works fully offline. Same logic, different codebase. |
-| `keposhka_labeling` | Dataset labeling tool. |
+| [keposhka_labeling](https://github.com/dopazo/keposhka_labeling) | Dataset labeling tool. |
 
 ## Model
 
